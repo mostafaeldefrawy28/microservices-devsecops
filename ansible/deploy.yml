@@ -1,0 +1,6 @@
+--- 
+- name: Deploy Microservices App
+  hosts: webservers
+  roles:
+    - docker
+    - app 

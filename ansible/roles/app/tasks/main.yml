@@ -1,0 +1,13 @@
+---
+- name: Ensure project directory exists
+  file:
+    path: "{{ project_path }}"
+    state: directory
+    mode: '0755'
+
+- name: Run Docker Compose up
+  community.docker.docker_compose_v2:
+    project_src: "{{ project_path }}"
+    state: present
+    build: always
+  become: yes

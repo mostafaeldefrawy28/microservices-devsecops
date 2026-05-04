@@ -1,0 +1,38 @@
+# Python
+*.py[cod]
+__pycache__/
+.pytest_cache/
+venv/
+.venv/
+env/
+ENV/
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Node
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Build and coverage
+build/
+dist/
+coverage/
+frontend/build/
+frontend/coverage/
+
+# Docker
+.dockerignore
+
+# IDE / editor
+.vscode/
+.idea/
+*.swp
+.DS_Store
+
+# Ansible
+ansible/*.retry

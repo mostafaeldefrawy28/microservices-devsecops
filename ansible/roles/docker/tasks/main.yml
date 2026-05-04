@@ -1,0 +1,31 @@
+---
+- name: Ensure Dependencies Are Installed
+  dnf: 
+    name: dnf-plugins-core
+    state: present
+  become: yes
+
+- name: Add Docker Repository
+  command: dnf config-manager --add-repo https://download.docker.com/linux/fedora/docker-ce.repo
+  become: yes 
+  args:
+    creates: /etc/yum.repos.d/docker-ce.repo
+
+- name: Install Docker Packages
+  dnf:
+    name: 
+      - docker-ce
+      - docker-ce-cli
+      - containerd.io
+      - docker-buildx-plugin
+      - docker-compose-plugin
+    state: present
+  become: yes
+  notify: Restart Docker
+
+- name: Ensure Docker Service is Started and Enabled
+  service: 
+    name: docker
+    state: started
+    enabled: yes
+  become: yes    
