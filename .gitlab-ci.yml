@@ -109,24 +109,41 @@ send-notification:
   image: curlimages/curl:latest
   script:
     - |
-      echo "Sending notifications..."
+      echo "📢 Sending notifications..."
 
-      # Slack notification
+      # ---------------- SLACK ----------------
       if [ -n "$SLACK_WEBHOOK_URL" ]; then
-        curl -s -X POST -H 'Content-Type: application/json' \
-          -d "{\"text\": \"🚀 Pipeline Successful!\nProject: $CI_PROJECT_NAME\nBranch: $CI_COMMIT_BRANCH\nAuthor: $GITLAB_USER_NAME\"}" \
+        echo "Sending Slack notification..."
+
+        curl -sS -X POST -H 'Content-Type: application/json' \
+          -d "{
+            \"text\": \"🚀 *Pipeline Successful!*\nProject: $CI_PROJECT_NAME\nBranch: $CI_COMMIT_BRANCH\nAuthor: $GITLAB_USER_NAME\nCommit: $CI_COMMIT_SHORT_SHA\"
+          }" \
           "$SLACK_WEBHOOK_URL"
+
       else
-        echo "Slack webhook not defined"
+        echo "⚠️ Slack webhook not defined - skipping Slack notification"
       fi
 
-      # Telegram notification
+      # ---------------- TELEGRAM ----------------
       if [ -n "$TELEGRAM_BOT_TOKEN" ] && [ -n "$TELEGRAM_CHAT_ID" ]; then
-        curl -s -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+        echo "Sending Telegram notification..."
+
+        RESPONSE=$(curl -sS -X POST \
+          "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
           -d "chat_id=${TELEGRAM_CHAT_ID}" \
-          -d "text=✅ Pipeline Completed Successfully for $CI_PROJECT_NAME on branch $CI_COMMIT_BRANCH"
+          -d "text=🚀 Pipeline Successful:%0AProject: ${CI_PROJECT_NAME}%0ABranch: ${CI_COMMIT_BRANCH}%0AAuthor: ${GITLAB_USER_NAME}%0ACommit: ${CI_COMMIT_SHORT_SHA}")
+
+        echo "Telegram response: $RESPONSE"
+
+        if echo "$RESPONSE" | grep -q '"ok":false'; then
+          echo "❌ Telegram notification failed"
+          exit 1
+        fi
+
       else
-        echo "Telegram variables not defined; skipping Telegram notification"
+        echo "⚠️ Telegram variables not defined - skipping Telegram notification"
       fi
-  when: on_success
+
+  when: always
   allow_failure: true
