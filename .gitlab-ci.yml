@@ -50,7 +50,7 @@ test-frontend:
   image: node:20-alpine
   before_script:
     - cd frontend
-    - npm ci
+    - npm ci --legacy-peer-deps
   script:
     - CI=true npm test -- --watchAll=false
   rules:
