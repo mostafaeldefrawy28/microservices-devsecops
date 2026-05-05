@@ -1,0 +1,12 @@
+replicaCount: 2
+
+frontend:
+  image:
+    tag: staging-latest
+
+backend:
+  image:
+    tag: staging-latest
+
+ingress:
+  host: staging.microservices.local

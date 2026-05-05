@@ -1,0 +1,63 @@
+replicaCount: 2
+
+frontend:
+  image:
+    repository: frontend
+    tag: latest
+    pullPolicy: IfNotPresent
+  service:
+    name: frontend-service
+    port: 80
+  resources:
+    requests:
+      cpu: "50m"
+      memory: "64Mi"
+    limits:
+      cpu: "200m"
+      memory: "128Mi"
+
+backend:
+  image:
+    repository: backend
+    tag: latest
+    pullPolicy: IfNotPresent
+  service:
+    name: backend-service
+    port: 5000
+  resources:
+    requests:
+      cpu: "100m"
+      memory: "128Mi"
+    limits:
+      cpu: "500m"
+      memory: "256Mi"
+
+database:
+  image:
+    repository: postgres
+    tag: 15
+  storage: 5Gi
+  resources:
+    requests:
+      cpu: "100m"
+      memory: "256Mi"
+    limits:
+      cpu: "500m"
+      memory: "512Mi"
+  credentials:
+    username: postgres
+    password: password123
+  service:
+    name: postgres
+    port: 5432
+  databaseName: appdb
+
+ingress:
+  enabled: true
+  class: nginx
+  host: microservices.local
+  annotations: {}
+  tls:
+    - hosts:
+      - microservices.local
+      secretName: microservices-app-tls

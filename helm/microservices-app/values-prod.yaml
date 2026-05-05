@@ -1,0 +1,18 @@
+replicaCount: 3
+
+frontend:
+  image:
+    tag: latest
+    pullPolicy: Always
+
+backend:
+  image:
+    tag: latest
+    pullPolicy: Always
+
+ingress:
+  host: microservices.local
+  tls:
+    - hosts:
+      - microservices.local
+      secretName: microservices-tls

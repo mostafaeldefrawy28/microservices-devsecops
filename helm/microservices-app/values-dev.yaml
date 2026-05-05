@@ -1,0 +1,12 @@
+replicaCount: 1
+
+frontend:
+  image:
+    tag: dev-latest
+
+backend:
+  image:
+    tag: dev-latest
+
+ingress:
+  host: dev.microservices.local
