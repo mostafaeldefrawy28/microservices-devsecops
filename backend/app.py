@@ -51,8 +51,12 @@ class Task(db.Model):
             'title': self.title,
             'description': self.description,
             'completed': self.completed,
-            'created_at': self.created_at.isoformat() if self.created_at else None,
-            'updated_at': self.updated_at.isoformat() if self.updated_at else None
+            'created_at': (
+                self.created_at.isoformat() if self.created_at else None
+            ),
+            'updated_at': (
+                self.updated_at.isoformat() if self.updated_at else None
+            )
         }
 
 
@@ -133,7 +137,7 @@ def delete_task(task_id):
 @app.route('/health')
 def health_check():
     try:
-        # Check database connection using text() for SQLAlchemy 2.0 compatibility
+        # Check database connection for SQLAlchemy 2.0
         db.session.execute(text('SELECT 1'))
         return jsonify({
             'status': 'healthy',
