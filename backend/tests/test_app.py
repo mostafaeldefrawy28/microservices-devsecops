@@ -1,14 +1,13 @@
 import os
 import sys
 
-sys.path.insert(
+sys.path.insert(  # noqa: E402
     0,
     os.path.abspath(os.path.join(os.path.dirname(__file__), '../'))
 )
 
-import pytest
-
-from app import app, db
+import pytest  # noqa: E402
+from app import app, db  # noqa: E402
 
 
 @pytest.fixture
