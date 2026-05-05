@@ -2,14 +2,22 @@ stages:
   - lint
   - test
   - build
+  - security
+  - push
   - deploy
   - notify
 
 variables:
   BACKEND_IMAGE: $CI_REGISTRY_IMAGE/backend:$CI_COMMIT_REF_SLUG
   FRONTEND_IMAGE: $CI_REGISTRY_IMAGE/frontend:$CI_COMMIT_REF_SLUG
+  BACKEND_IMAGE_LATEST: $CI_REGISTRY_IMAGE/backend:latest
+  FRONTEND_IMAGE_LATEST: $CI_REGISTRY_IMAGE/frontend:latest
   PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
   NODE_ENV: production
+  DOCKER_DRIVER: overlay2
+  DOCKER_TLS_CERTDIR: "/certs"
+  HELM_CHART_PATH: ./helm/microservices-app
+  KUBE_NAMESPACE: default
 
 cache:
   paths:
