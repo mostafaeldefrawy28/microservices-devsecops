@@ -3,5 +3,4 @@ kind: Namespace
 metadata:
   name: microservices-dev
   labels:
-    name: microservices-dev
     environment: dev
