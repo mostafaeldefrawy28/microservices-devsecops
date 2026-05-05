@@ -24,6 +24,7 @@ cache:
     - .cache/pip/
     - frontend/node_modules/
 
+# ---------------- LINT ----------------
 lint-backend:
   stage: lint
   image: python:3.12-slim
@@ -35,6 +36,7 @@ lint-backend:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
     - when: always
 
+# ---------------- TEST BACKEND ----------------
 test-backend:
   stage: test
   image: python:3.12-slim
@@ -53,6 +55,7 @@ test-backend:
   rules:
     - when: always
 
+# ---------------- TEST FRONTEND ----------------
 test-frontend:
   stage: test
   image: node:20-alpine
@@ -64,6 +67,7 @@ test-frontend:
   rules:
     - when: always
 
+# ---------------- BUILD BACKEND ----------------
 build-backend:
   stage: build
   image: docker:24.0.6
@@ -74,6 +78,7 @@ build-backend:
   rules:
     - if: '$CI_PIPELINE_SOURCE == "push" || $CI_PIPELINE_SOURCE == "merge_request_event"'
 
+# ---------------- BUILD FRONTEND ----------------
 build-frontend:
   stage: build
   image: docker:24.0.6
@@ -84,6 +89,7 @@ build-frontend:
   rules:
     - if: '$CI_PIPELINE_SOURCE == "push" || $CI_PIPELINE_SOURCE == "merge_request_event"'
 
+# ---------------- DEPLOY ----------------
 deploy-app:
   stage: deploy
   image: python:3.12-slim
@@ -97,24 +103,28 @@ deploy-app:
       when: manual
     - when: never
 
+# ---------------- NOTIFY ----------------
 send-notification:
   stage: notify
   image: curlimages/curl:latest
   script:
     - |
+      echo "Sending notifications..."
+
+      # Slack notification
       if [ -n "$SLACK_WEBHOOK_URL" ]; then
-        curl -X POST -H 'Content-Type: application/json' \
-          -d "{\"text\": \"🚀 Pipeline Successful!\nProject: $CI_PROJECT_NAME\nBranch: $CI_COMMIT_BRANCH\nAuthor: $CI_COMMIT_AUTHOR\"}" \
+        curl -s -X POST -H 'Content-Type: application/json' \
+          -d "{\"text\": \"🚀 Pipeline Successful!\nProject: $CI_PROJECT_NAME\nBranch: $CI_COMMIT_BRANCH\nAuthor: $GITLAB_USER_NAME\"}" \
           "$SLACK_WEBHOOK_URL"
       else
-        echo "SLACK_WEBHOOK_URL not defined; skipping Slack notification"
+        echo "Slack webhook not defined"
       fi
-      if [ -n "$8645838440:AAFsdPHGcc55ztSEZPB8WLMr2R-MWGsaJWg" ] && [ -n "$8645838440" ]; then
-        CLEAN_TOKEN=$(echo "$8645838440:AAFsdPHGcc55ztSEZPB8WLMr2R-MWGsaJWg" | tr -d '[:space:]' | sed 's/bot//g')
-        CLEAN_ID=$(echo "$8645838440" | tr -d '[:space:]')
-        curl -s -X POST "https://api.telegram.org/bot${CLEAN_TOKEN}/sendMessage" \
-          -d "chat_id=${CLEAN_ID}" \
-          -d "text=✅ Pipeline Completed Successfully for $CI_PROJECT_NAME"
+
+      # Telegram notification
+      if [ -n "$TELEGRAM_BOT_TOKEN" ] && [ -n "$TELEGRAM_CHAT_ID" ]; then
+        curl -s -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+          -d "chat_id=${TELEGRAM_CHAT_ID}" \
+          -d "text=✅ Pipeline Completed Successfully for $CI_PROJECT_NAME on branch $CI_COMMIT_BRANCH"
       else
         echo "Telegram variables not defined; skipping Telegram notification"
       fi
