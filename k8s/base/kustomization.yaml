@@ -11,5 +11,6 @@ resources:
   - database/service.yaml
   - database/secret.yaml
   - ingress.yaml
+  - networkpolicy.yaml
 commonLabels:
   environment: dev
