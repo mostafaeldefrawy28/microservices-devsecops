@@ -128,7 +128,9 @@ push-frontend:
 # ---------------- HELM LINT ----------------
 helm-lint:
   stage: deploy
-  image: alpine/helm:3.12.0
+  image: alpine:3.18
+  before_script:
+    - apk add --no-cache helm
   script:
     - helm lint $HELM_CHART_PATH
     - helm template microservices-app $HELM_CHART_PATH > /tmp/manifests.yaml
@@ -140,10 +142,10 @@ helm-lint:
 # ---------------- HELM DEPLOY DEV ----------------
 deploy-helm-dev:
   stage: deploy
-  image: alpine/helm:3.12.0
+  image: alpine:3.18
   needs: ["push-backend", "push-frontend", "helm-lint"]
   before_script:
-    - apk add --no-cache kubectl curl
+    - apk add --no-cache helm kubectl curl
     - mkdir -p ~/.kube
     - kubectl config view > ~/.kube/config 2>/dev/null || echo "Using in-cluster config"
   script:
@@ -167,10 +169,10 @@ deploy-helm-dev:
 # ---------------- HELM DEPLOY PRODUCTION ----------------
 deploy-helm-prod:
   stage: deploy
-  image: alpine/helm:3.12.0
+  image: alpine:3.18
   needs: ["push-backend", "push-frontend", "helm-lint"]
   before_script:
-    - apk add --no-cache kubectl curl
+    - apk add --no-cache helm kubectl curl
     - mkdir -p ~/.kube
     - kubectl config view > ~/.kube/config 2>/dev/null || echo "Using in-cluster config"
   script:
