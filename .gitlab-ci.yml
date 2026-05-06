@@ -146,10 +146,12 @@ deploy-helm-dev:
   image: alpine:3.18
   needs: ["push-backend", "push-frontend", "helm-lint"]
   before_script:
-    - apk add --no-cache helm kubectl
+    - apk add --no-cache helm curl bash
+    - curl -LO "https://dl.k8s.io/release/$(curl -L -s https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl"
+    - chmod +x kubectl && mv kubectl /usr/local/bin/
     - mkdir -p ~/.kube
     - echo "$KUBE_CONFIG" > ~/.kube/config
-    - kubectl config view
+    - kubectl version --client
   script:
     - echo "🚀 Deploying with Helm (DEV)..."
     - helm upgrade --install microservices-app $HELM_CHART_PATH 
@@ -174,10 +176,12 @@ deploy-helm-prod:
   image: alpine:3.18
   needs: ["push-backend", "push-frontend", "helm-lint"]
   before_script:
-    - apk add --no-cache helm kubectl
+    - apk add --no-cache helm curl bash
+    - curl -LO "https://dl.k8s.io/release/$(curl -L -s https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl"
+    - chmod +x kubectl && mv kubectl /usr/local/bin/
     - mkdir -p ~/.kube
     - echo "$KUBE_CONFIG" > ~/.kube/config
-    - kubectl config view
+    - kubectl version --client
   script:
     - echo "🚀 Deploying with Helm (PRODUCTION)..."
     - helm upgrade --install microservices-app $HELM_CHART_PATH 
