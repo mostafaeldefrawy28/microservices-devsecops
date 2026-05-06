@@ -19,6 +19,7 @@ variables:
   HELM_CHART_PATH: ./helm/microservices-app
   KUBE_NAMESPACE: default
 
+
 cache:
   paths:
     - .cache/pip/
