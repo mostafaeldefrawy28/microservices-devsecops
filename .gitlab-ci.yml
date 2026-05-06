@@ -112,7 +112,7 @@ push-frontend:
 # ── DEPLOY ──────────────────────────────────────────────────────
 # ✅ FIX #2 & #3 — correct image + real kubeconfig from CI variable
 .helm_base: &helm_base
-  image: alpine/helm:3.14.4
+  image: bitnami/kubectl:latest
   before_script:
     - mkdir -p ~/.kube
     - echo "$KUBE_CONFIG" > ~/.kube/config   # set this in GitLab → Settings → CI/CD → Variables
