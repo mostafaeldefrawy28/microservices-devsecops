@@ -18,6 +18,7 @@ variables:
   DOCKER_TLS_CERTDIR: "/certs"
   HELM_CHART_PATH: ./helm/microservices-app
   KUBE_NAMESPACE: default
+  KUBE_CONFIG: ""  # TODO: Add your base64-encoded ~/.kube/config in GitLab CI/CD Variables
 
 
 cache:
@@ -129,7 +130,9 @@ push-frontend:
 # ---------------- HELM LINT ----------------
 helm-lint:
   stage: deploy
-  image: bitnami/kubectl:latest
+  image: alpine:3.18
+  before_script:
+    - apk add --no-cache helm
   script:
     - helm lint $HELM_CHART_PATH
     - helm template microservices-app $HELM_CHART_PATH > /tmp/manifests.yaml
@@ -141,11 +144,12 @@ helm-lint:
 # ---------------- HELM DEPLOY DEV ----------------
 deploy-helm-dev:
   stage: deploy
-  image: bitnami/kubectl:latest
+  image: alpine:3.18
   needs: ["push-backend", "push-frontend", "helm-lint"]
   before_script:
+    - apk add --no-cache helm kubectl
     - mkdir -p ~/.kube
-    - kubectl config view > ~/.kube/config 2>/dev/null || echo "Using in-cluster config"
+    - echo "$KUBE_CONFIG" | base64 -d > ~/.kube/config
   script:
     - echo "🚀 Deploying with Helm (DEV)..."
     - helm upgrade --install microservices-app $HELM_CHART_PATH 
@@ -167,11 +171,12 @@ deploy-helm-dev:
 # ---------------- HELM DEPLOY PRODUCTION ----------------
 deploy-helm-prod:
   stage: deploy
-  image: bitnami/kubectl:latest
+  image: alpine:3.18
   needs: ["push-backend", "push-frontend", "helm-lint"]
   before_script:
+    - apk add --no-cache helm kubectl
     - mkdir -p ~/.kube
-    - kubectl config view > ~/.kube/config 2>/dev/null || echo "Using in-cluster config"
+    - echo "$KUBE_CONFIG" | base64 -d > ~/.kube/config
   script:
     - echo "🚀 Deploying with Helm (PRODUCTION)..."
     - helm upgrade --install microservices-app $HELM_CHART_PATH 
