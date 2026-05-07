@@ -160,6 +160,7 @@ deploy-helm-dev:
     - mkdir -p ~/.kube
     - cp $KUBE_CONFIG ~/.kube/config
     - chmod 600 ~/.kube/config
+    - kubectl config view --minify -o jsonpath='{.clusters[0].cluster.server}{"\n"}'
     - kubectl version --client
   script:
     - echo "🚀 Deploying with Helm (DEV)..."
