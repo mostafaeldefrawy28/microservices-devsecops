@@ -169,7 +169,7 @@ deploy-helm-dev:
     url: http://microservices.local
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
-  allow_failure: false
+  allow_failure: true
 
 
 # ========== NOTIFY ==========
