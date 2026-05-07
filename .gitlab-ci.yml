@@ -80,7 +80,7 @@ build-backend:
   script:
     - docker build -t $BACKEND_IMAGE -t $BACKEND_IMAGE_LATEST ./backend
   rules:
-    - if: '$CI_PIPELINE_SOURCE == "push"'
+    - if: '$CI_PIPELINE_SOURCE == "push" || $CI_PIPELINE_SOURCE == "web" || $CI_PIPELINE_SOURCE == "api"'
 
 # ---------------- BUILD FRONTEND ----------------
 build-frontend:
@@ -93,7 +93,7 @@ build-frontend:
   script:
     - docker build -t $FRONTEND_IMAGE -t $FRONTEND_IMAGE_LATEST ./frontend
   rules:
-    - if: '$CI_PIPELINE_SOURCE == "push"'
+    - if: '$CI_PIPELINE_SOURCE == "push" || $CI_PIPELINE_SOURCE == "web" || $CI_PIPELINE_SOURCE == "api"'
 
 # ---------------- PUSH BACKEND ----------------
 push-backend:
