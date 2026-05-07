@@ -168,8 +168,11 @@ deploy-helm-dev:
         --namespace $KUBE_NAMESPACE 
         --create-namespace 
         --set backend.image.tag=$CI_COMMIT_REF_SLUG 
+        --set backend.image.repository=$CI_REGISTRY_IMAGE/backend 
         --set frontend.image.tag=$CI_COMMIT_REF_SLUG 
+        --set frontend.image.repository=$CI_REGISTRY_IMAGE/frontend 
         -f $HELM_CHART_PATH/values.yaml 
+        -f $HELM_CHART_PATH/values-dev.yaml 
         --wait --timeout 5m
     - echo "✅ Dev deployment successful"
     - kubectl get pods -n $KUBE_NAMESPACE -o wide

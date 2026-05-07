@@ -10,3 +10,4 @@ backend:
 
 ingress:
   host: dev.microservices.local
+  tls: []

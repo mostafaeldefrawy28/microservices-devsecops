@@ -10,8 +10,7 @@ metadata:
 {{- end }}
 spec:
   rules:
-  # Backend API (microservices.local/api/...)
-  - host: microservices.local
+  - host: {{ .Values.ingress.host | quote }}
     http:
       paths:
       - path: /api
@@ -35,17 +34,18 @@ spec:
             name: {{ .Values.frontend.service.name }}
             port:
               number: {{ .Values.frontend.service.port }}
-  # Frontend (dev.microservices.local)
-  - host: dev.microservices.local
+{{- with .Values.ingress.frontendHost }}
+  - host: {{ . | quote }}
     http:
       paths:
       - path: /
         pathType: Prefix
         backend:
           service:
-            name: {{ .Values.frontend.service.name }}
+            name: {{ $.Values.frontend.service.name }}
             port:
-              number: {{ .Values.frontend.service.port }}
+              number: {{ $.Values.frontend.service.port }}
+{{- end }}
 {{- if .Values.ingress.tls }}
   tls:
 {{- range .Values.ingress.tls }}
