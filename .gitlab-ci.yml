@@ -150,7 +150,8 @@ deploy-helm-dev:
     - curl -LO "https://dl.k8s.io/release/$(curl -L -s https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl"
     - chmod +x kubectl && mv kubectl /usr/local/bin/
     - mkdir -p ~/.kube
-    - echo "$KUBE_CONFIG" > ~/.kube/config
+    - cp $KUBE_CONFIG ~/.kube/config
+    - chmod 600 ~/.kube/config
     - kubectl version --client
   script:
     - echo "🚀 Deploying with Helm (DEV)..."
@@ -170,38 +171,8 @@ deploy-helm-dev:
     - if: '$CI_COMMIT_BRANCH == "main"'
   allow_failure: false
 
-# ---------------- HELM DEPLOY PRODUCTION ----------------
-deploy-helm-prod:
-  stage: deploy
-  image: alpine:3.18
-  needs: ["push-backend", "push-frontend", "helm-lint"]
-  before_script:
-    - apk add --no-cache helm curl bash
-    - curl -LO "https://dl.k8s.io/release/$(curl -L -s https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl"
-    - chmod +x kubectl && mv kubectl /usr/local/bin/
-    - mkdir -p ~/.kube
-    - echo "$KUBE_CONFIG" > ~/.kube/config
-    - kubectl version --client
-  script:
-    - echo "🚀 Deploying with Helm (PRODUCTION)..."
-    - helm upgrade --install microservices-app $HELM_CHART_PATH 
-        --namespace $KUBE_NAMESPACE 
-        --create-namespace 
-        --set backend.image.tag=$CI_COMMIT_SHA 
-        --set frontend.image.tag=$CI_COMMIT_SHA 
-        -f $HELM_CHART_PATH/values-prod.yaml 
-        --wait --timeout 5m
-    - echo "✅ Production deployment successful"
-    - kubectl rollout status deployment -n $KUBE_NAMESPACE || true
-  environment:
-    name: production
-    url: http://microservices.example.com
-  rules:
-    - if: '$CI_COMMIT_BRANCH == "main"'
-      when: manual
-  allow_failure: false
 
-# ---------------- NOTIFY ----------------
+# ========== NOTIFY ==========
 send-notification:
   stage: notify
   image: curlimages/curl:latest
