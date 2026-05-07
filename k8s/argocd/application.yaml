@@ -6,7 +6,7 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: https://gitlab.com/your-username/microservicesapp-main.git  # Replace with your actual repo URL
+    repoURL: https://gitlab.com/defo14/microservices-devsecops.git
     targetRevision: HEAD
     path: helm/microservices-app
     helm:
