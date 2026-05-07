@@ -151,14 +151,12 @@ helm-lint:
 # ---------------- HELM DEPLOY DEV ----------------
 deploy-helm-dev:
   stage: deploy
-  image: alpine:3.18
   tags:
     - docker
   needs: ["push-backend", "push-frontend", "helm-lint"]
   before_script:
-    - apk add --no-cache helm curl bash
-    - curl -LO "https://dl.k8s.io/release/$(curl -L -s https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl"
-    - chmod +x kubectl && mv kubectl /usr/local/bin/
+    - command -v helm || { echo "helm is not installed on the GitLab runner host"; exit 1; }
+    - command -v kubectl || { echo "kubectl is not installed on the GitLab runner host"; exit 1; }
     - mkdir -p ~/.kube
     - cp $KUBE_CONFIG ~/.kube/config
     - chmod 600 ~/.kube/config
@@ -179,7 +177,6 @@ deploy-helm-dev:
     url: http://microservices.local
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
-      when: manual
   allow_failure: false
 
 
