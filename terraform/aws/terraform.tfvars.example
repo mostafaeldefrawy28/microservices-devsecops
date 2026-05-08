@@ -1,0 +1,19 @@
+project_name  = "microservices-app"
+environment   = "dev"
+aws_region    = "us-east-1"
+
+backend_image  = "registry.gitlab.com/YOUR_NAMESPACE/YOUR_PROJECT/backend:latest"
+frontend_image = "registry.gitlab.com/YOUR_NAMESPACE/YOUR_PROJECT/frontend:latest"
+
+# Required only when ECS pulls from a private non-ECR registry.
+# The secret value should match ECS repositoryCredentials JSON, for example:
+# {"username":"YOUR_USER","password":"YOUR_TOKEN"}
+container_registry_credentials_secret_arn = null
+
+db_username = "postgres"
+db_password = "replace-with-a-strong-password"
+
+# Optional EC2 admin host.
+enable_ec2_admin_host = false
+ec2_key_name          = null
+admin_ssh_cidr        = "YOUR_PUBLIC_IP/32"

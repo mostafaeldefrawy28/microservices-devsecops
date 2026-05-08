@@ -15,6 +15,8 @@ variables:
   NODE_ENV: production
   HELM_CHART_PATH: ./helm/microservices-app
   KUBE_NAMESPACE: default
+  TF_ROOT: terraform/aws
+  TF_STATE_NAME: microservices-app-dev
 
 
 # ---------------- LINT ----------------
@@ -65,6 +67,118 @@ test-frontend:
     - CI=true npm test -- --watchAll=false
   rules:
     - when: always
+
+# ---------------- TERRAFORM VALIDATE ----------------
+terraform-validate:
+  stage: test
+  image:
+    name: hashicorp/terraform:1.8
+    entrypoint: [""]
+  script:
+    - cd "$TF_ROOT"
+    - terraform fmt -check -recursive
+    - terraform init -backend=false
+    - terraform validate
+  rules:
+    - when: always
+
+# ---------------- TRIVY FILESYSTEM / IAC SCAN ----------------
+trivy-scan:
+  stage: security
+  image:
+    name: aquasec/trivy:0.58.1
+    entrypoint: [""]
+  script:
+    - trivy fs --scanners vuln,secret,misconfig --severity HIGH,CRITICAL --exit-code 1 --ignore-unfixed .
+  rules:
+    - when: always
+  allow_failure: true
+
+# ---------------- KUBESEC KUBERNETES MANIFEST SCAN ----------------
+kubesec-scan:
+  stage: security
+  image: alpine:3.20
+  before_script:
+    - apk add --no-cache curl helm
+    - curl -sSLo /usr/local/bin/kubesec https://github.com/controlplaneio/kubesec/releases/download/v2.14.2/kubesec_linux_amd64
+    - chmod +x /usr/local/bin/kubesec
+  script:
+    - helm template microservices-app "$HELM_CHART_PATH" > /tmp/manifests.yaml
+    - kubesec scan /tmp/manifests.yaml
+  rules:
+    - when: always
+  allow_failure: true
+
+# ---------------- SONARQUBE SCAN ----------------
+sonarqube-scan:
+  stage: security
+  image:
+    name: sonarsource/sonar-scanner-cli:11
+    entrypoint: [""]
+  variables:
+    SONAR_USER_HOME: "$CI_PROJECT_DIR/.sonar"
+    GIT_DEPTH: "0"
+  cache:
+    key: sonar
+    paths:
+      - .sonar/cache
+  script:
+    - sonar-scanner
+        -Dsonar.projectKey="${CI_PROJECT_PATH_SLUG}"
+        -Dsonar.projectName="${CI_PROJECT_NAME}"
+        -Dsonar.sources=backend,frontend/src,terraform,k8s,helm
+        -Dsonar.python.version=3.12
+        -Dsonar.host.url="${SONAR_HOST_URL}"
+        -Dsonar.token="${SONAR_TOKEN}"
+  rules:
+    - if: '$SONAR_TOKEN && $SONAR_HOST_URL'
+    - when: never
+  allow_failure: true
+
+# ---------------- TERRAFORM PLAN ----------------
+terraform-plan:
+  stage: deploy
+  image:
+    name: hashicorp/terraform:1.8
+    entrypoint: [""]
+  needs: ["terraform-validate", "trivy-scan"]
+  before_script:
+    - cd "$TF_ROOT"
+    - terraform init
+  script:
+    - terraform plan
+        -var="backend_image=${BACKEND_IMAGE_LATEST}"
+        -var="frontend_image=${FRONTEND_IMAGE_LATEST}"
+        -var="db_password=${TF_VAR_db_password}"
+        -out=tfplan
+    - terraform show -no-color tfplan > tfplan.txt
+  artifacts:
+    paths:
+      - "$TF_ROOT/tfplan"
+      - "$TF_ROOT/tfplan.txt"
+    expire_in: 1 week
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main" && $TF_VAR_db_password'
+      when: manual
+    - when: never
+
+# ---------------- TERRAFORM APPLY ----------------
+terraform-apply:
+  stage: deploy
+  image:
+    name: hashicorp/terraform:1.8
+    entrypoint: [""]
+  needs: ["terraform-plan"]
+  before_script:
+    - cd "$TF_ROOT"
+    - terraform init
+  script:
+    - terraform apply -auto-approve tfplan
+    - terraform output
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main" && $TF_VAR_db_password'
+      when: manual
+    - when: never
 
 # ---------------- BUILD BACKEND ----------------
 build-backend:

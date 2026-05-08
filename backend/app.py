@@ -1,4 +1,5 @@
 from flask import Flask, jsonify, request
+import boto3
 from flask_cors import CORS
 from flask_sqlalchemy import SQLAlchemy
 from flask_migrate import Migrate
@@ -7,6 +8,21 @@ import os
 from dotenv import load_dotenv
 from sqlalchemy import text
 import datetime
+
+# AWS/LocalStack config
+AWS_ENDPOINT_URL = os.getenv('AWS_ENDPOINT_URL')
+AWS_REGION = os.getenv('AWS_REGION', 'us-east-1')
+AWS_ACCESS_KEY_ID = os.getenv('AWS_ACCESS_KEY_ID', 'test')
+AWS_SECRET_ACCESS_KEY = os.getenv('AWS_SECRET_ACCESS_KEY', 'test')
+
+# Example S3 client for LocalStack
+s3_client = boto3.client(
+    's3',
+    endpoint_url=AWS_ENDPOINT_URL or None,
+    region_name=AWS_REGION,
+    aws_access_key_id=AWS_ACCESS_KEY_ID,
+    aws_secret_access_key=AWS_SECRET_ACCESS_KEY
+)
 
 
 # Load environment variables
@@ -80,6 +96,15 @@ def internal_error(error):
 
 
 # Routes
+@app.route('/aws/s3/buckets', methods=['GET'])
+def list_s3_buckets():
+    try:
+        response = s3_client.list_buckets()
+        buckets = [b['Name'] for b in response.get('Buckets', [])]
+        return jsonify({'buckets': buckets})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
 @app.route('/api/tasks', methods=['GET'])
 def get_tasks():
     try:
