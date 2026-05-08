@@ -102,8 +102,10 @@ def list_s3_buckets():
         response = s3_client.list_buckets()
         buckets = [b['Name'] for b in response.get('Buckets', [])]
         return jsonify({'buckets': buckets})
+# AFTER (2 blank lines — correct)
     except Exception as e:
         return jsonify({'error': str(e)}), 500
+
 
 @app.route('/api/tasks', methods=['GET'])
 def get_tasks():
