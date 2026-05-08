@@ -72,11 +72,19 @@ build-backend:
   image:
     name: gcr.io/kaniko-project/executor:debug
     entrypoint: [""]
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - stuck_or_timeout_failure
+      - script_failure
   script:
     - /kaniko/executor
         --context "$CI_PROJECT_DIR/backend"
         --dockerfile "$CI_PROJECT_DIR/backend/Dockerfile"
         --destination "$BACKEND_IMAGE"
+        --image-download-retry=3
+        --image-fs-extract-retry=3
         --no-push
   rules:
     - if: '$CI_PIPELINE_SOURCE == "push" || $CI_PIPELINE_SOURCE == "web" || $CI_PIPELINE_SOURCE == "api"'
@@ -87,11 +95,19 @@ build-frontend:
   image:
     name: gcr.io/kaniko-project/executor:debug
     entrypoint: [""]
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - stuck_or_timeout_failure
+      - script_failure
   script:
     - /kaniko/executor
         --context "$CI_PROJECT_DIR/frontend"
         --dockerfile "$CI_PROJECT_DIR/frontend/Dockerfile"
         --destination "$FRONTEND_IMAGE"
+        --image-download-retry=3
+        --image-fs-extract-retry=3
         --no-push
   rules:
     - if: '$CI_PIPELINE_SOURCE == "push" || $CI_PIPELINE_SOURCE == "web" || $CI_PIPELINE_SOURCE == "api"'
@@ -102,6 +118,12 @@ push-backend:
   image:
     name: gcr.io/kaniko-project/executor:debug
     entrypoint: [""]
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - stuck_or_timeout_failure
+      - script_failure
   needs: ["build-backend"]
   before_script:
     - mkdir -p /kaniko/.docker
@@ -112,6 +134,9 @@ push-backend:
         --dockerfile "$CI_PROJECT_DIR/backend/Dockerfile"
         --destination "$BACKEND_IMAGE"
         --destination "$BACKEND_IMAGE_LATEST"
+        --image-download-retry=3
+        --image-fs-extract-retry=3
+        --push-retry=3
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
 
@@ -121,6 +146,12 @@ push-frontend:
   image:
     name: gcr.io/kaniko-project/executor:debug
     entrypoint: [""]
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - stuck_or_timeout_failure
+      - script_failure
   needs: ["build-frontend"]
   before_script:
     - mkdir -p /kaniko/.docker
@@ -131,6 +162,9 @@ push-frontend:
         --dockerfile "$CI_PROJECT_DIR/frontend/Dockerfile"
         --destination "$FRONTEND_IMAGE"
         --destination "$FRONTEND_IMAGE_LATEST"
+        --image-download-retry=3
+        --image-fs-extract-retry=3
+        --push-retry=3
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
 
