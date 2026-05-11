@@ -13,6 +13,12 @@ spec:
       labels:
         app: postgres
     spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        fsGroup: 999
+        seccompProfile:
+          type: RuntimeDefault
       containers:
       - name: postgres
         image: "{{ .Values.database.image.repository }}:{{ .Values.database.image.tag }}"
@@ -31,9 +37,17 @@ spec:
             secretKeyRef:
               name: db-secret
               key: password
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: false
+          capabilities:
+            drop:
+              - ALL
         volumeMounts:
         - name: postgres-storage
           mountPath: /var/lib/postgresql/data
+        - name: run
+          mountPath: /var/run/postgresql
         resources:
           requests:
             cpu: "{{ .Values.database.resources.requests.cpu }}"
@@ -41,6 +55,9 @@ spec:
           limits:
             cpu: "{{ .Values.database.resources.limits.cpu }}"
             memory: "{{ .Values.database.resources.limits.memory }}"
+      volumes:
+      - name: run
+        emptyDir: {}
   volumeClaimTemplates:
   - metadata:
       name: postgres-storage

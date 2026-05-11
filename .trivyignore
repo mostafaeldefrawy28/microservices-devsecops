@@ -1,0 +1,6 @@
+# rollup-plugin-terser is a build-time-only dependency bundled inside
+# workbox-webpack-plugin (via react-scripts 5.0.1). It is deprecated
+# and never runs in the production artefact. Its transitive
+# serialize-javascript@4.0.0 cannot be overridden because the package
+# vendors its own node_modules.
+GHSA-5c6j-r48x-rmvq

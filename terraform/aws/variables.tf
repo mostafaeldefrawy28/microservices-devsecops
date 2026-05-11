@@ -116,6 +116,11 @@ variable "allowed_http_cidrs" {
   default     = ["0.0.0.0/0"]
 }
 
+variable "acm_certificate_arn" {
+  description = "ARN of the ACM certificate for the HTTPS ALB listener."
+  type        = string
+}
+
 variable "enable_ec2_admin_host" {
   description = "Whether to create a small EC2 admin host in a public subnet."
   type        = bool

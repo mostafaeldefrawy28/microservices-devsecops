@@ -12,6 +12,10 @@ spec:
       labels:
         app: backend
     spec:
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
       containers:
       - name: backend
         image: "{{ .Values.backend.image.repository }}:{{ .Values.backend.image.tag }}"
@@ -24,6 +28,12 @@ spec:
             secretKeyRef:
               name: db-secret
               key: database-url
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+              - ALL
         resources:
           requests:
             cpu: "{{ .Values.backend.resources.requests.cpu }}"
@@ -31,6 +41,9 @@ spec:
           limits:
             cpu: "{{ .Values.backend.resources.limits.cpu }}"
             memory: "{{ .Values.backend.resources.limits.memory }}"
+        volumeMounts:
+        - name: tmp
+          mountPath: /tmp
         livenessProbe:
           httpGet:
             path: /health
@@ -43,3 +56,6 @@ spec:
             port: {{ .Values.backend.service.port }}
           initialDelaySeconds: 5
           periodSeconds: 5
+      volumes:
+      - name: tmp
+        emptyDir: {}

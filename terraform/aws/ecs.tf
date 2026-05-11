@@ -20,11 +20,11 @@ resource "aws_security_group" "ecs_tasks" {
   }
 
   egress {
-    description = "All outbound"
+    description = "Outbound to VPC"
     from_port   = 0
     to_port     = 0
     protocol    = "-1"
-    cidr_blocks = ["0.0.0.0/0"]
+    cidr_blocks = [var.vpc_cidr]
   }
 
   tags = {

@@ -105,7 +105,23 @@ kubesec-scan:
     - kubesec version
   script:
     - helm template microservices-app "$HELM_CHART_PATH" > /tmp/manifests.yaml
-    - kubesec scan /tmp/manifests.yaml
+    - |
+      # Split multi-doc YAML and scan only kubesec-supported kinds
+      RESULT=0
+      for kind in Deployment StatefulSet DaemonSet; do
+        if grep -q "^kind: ${kind}$" /tmp/manifests.yaml; then
+          echo "--- Scanning ${kind} resources ---"
+          awk -v k="${kind}" '
+            /^---/ { found=0; buf="" }
+            { buf = buf $0 "\n" }
+            $0 ~ "^kind: " k "$" { found=1 }
+            END { if (found) printf "%s", buf }
+          ' /tmp/manifests.yaml > /tmp/${kind}.yaml
+
+          kubesec scan /tmp/${kind}.yaml || RESULT=$?
+        fi
+      done
+      exit $RESULT
   rules:
     - when: always
   allow_failure: false
