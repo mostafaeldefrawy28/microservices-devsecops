@@ -7,6 +7,6 @@ spec:
     app: frontend
   ports:
   - port: {{ .Values.frontend.service.port }}
-    targetPort: {{ .Values.frontend.service.port }}
+    targetPort: {{ .Values.frontend.service.containerPort | default .Values.frontend.service.port }}
     protocol: TCP
   type: ClusterIP

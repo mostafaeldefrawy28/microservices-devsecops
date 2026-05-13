@@ -8,6 +8,7 @@ frontend:
   service:
     name: frontend-service
     port: 80
+    containerPort: 8080
   resources:
     requests:
       cpu: "50m"
