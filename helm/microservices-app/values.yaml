@@ -4,7 +4,7 @@ frontend:
   image:
     repository: frontend
     tag: latest
-    pullPolicy: IfNotPresent
+    pullPolicy: Always
   service:
     name: frontend-service
     port: 80
@@ -21,7 +21,7 @@ backend:
   image:
     repository: backend
     tag: latest
-    pullPolicy: IfNotPresent
+    pullPolicy: Always
   service:
     name: backend-service
     port: 5000
