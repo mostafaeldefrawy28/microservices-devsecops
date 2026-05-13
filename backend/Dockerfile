@@ -28,6 +28,8 @@ COPY . .
 
 RUN chown -R appuser:appgroup /app
 
+ENV PYTHONDONTWRITEBYTECODE=1
+
 USER appuser
 
 EXPOSE 5000
