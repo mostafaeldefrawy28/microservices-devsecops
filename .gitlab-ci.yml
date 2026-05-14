@@ -285,6 +285,9 @@ deploy-helm-dev:
     - kubectl version --client
   script:
     - echo "🚀 Deploying with Helm (DEV)..."
+    # 🔧 Remove any existing Ingress that lacks Helm ownership metadata
+    - kubectl delete ingress microservices-app-ingress -n $KUBE_NAMESPACE --ignore-not-found=true
+    - echo "✅ Pre-existing Ingress removed (if any)"
     - helm upgrade --install microservices-app $HELM_CHART_PATH 
         --namespace $KUBE_NAMESPACE 
         --create-namespace 
