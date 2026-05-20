@@ -272,12 +272,12 @@ helm-lint:
 # ---------------- HELM DEPLOY DEV ----------------
 deploy-helm-dev:
   stage: deploy
+  image: alpine:3.20
   tags:
     - docker
   needs: ["push-backend", "push-frontend", "helm-lint"]
   before_script:
-    - command -v helm || { echo "helm is not installed on the GitLab runner host"; exit 1; }
-    - command -v kubectl || { echo "kubectl is not installed on the GitLab runner host"; exit 1; }
+    - apk add --no-cache helm kubectl
     - mkdir -p ~/.kube
     - cp $KUBE_CONFIG ~/.kube/config
     - chmod 600 ~/.kube/config

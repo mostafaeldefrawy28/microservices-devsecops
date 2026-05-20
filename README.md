@@ -1,111 +1,91 @@
 # MicroservicesApp
 
-## Overview
+MicroservicesApp is a containerized task management application used to demonstrate a full DevOps workflow around a React frontend, Flask backend, and PostgreSQL database.
 
-MicroservicesApp is a containerized task management application used to demonstrate a DevOps deployment workflow for a React frontend, Flask backend, and PostgreSQL database.
-
-The repository includes local development with Docker Compose, Kubernetes manifests with Kustomize overlays, a Helm chart for application deployment, an Argo CD application manifest, Ansible automation for Docker Compose based hosts, AWS infrastructure as code with Terraform, and a GitLab CI/CD pipeline for validation, image build, image push, and deployment.
-
-The application exposes a simple task API and UI:
-
-- Frontend: React application served by Nginx
-- Backend: Flask REST API with Swagger UI
-- Database: PostgreSQL
-- Local AWS-compatible testing: LocalStack S3
+The repository includes local development with Docker Compose, Kubernetes manifests with Kustomize overlays, a Helm chart, an Argo CD application manifest, Ansible automation, AWS infrastructure with Terraform, and a GitLab CI/CD pipeline.
 
 ## Architecture
 
-### Local Development Flow
-
-```text
-Developer
-   |
-   v
-Docker Compose
-   |
-   +--> React + Nginx frontend
-   |        |
-   |        v
-   |   /api requests
-   |
-   +--> Flask backend
-   |        |
-   |        +--> PostgreSQL
-   |        |
-   |        +--> LocalStack S3
-   |
-   +--> Persistent Docker volumes
-```
-
-### Kubernetes Deployment Flow
+### Application Flow
 
 ```text
 User
  |
  v
-Ingress Controller
+Ingress / Nginx
  |
- +--> frontend-service --> React/Nginx pods
+ +--> Frontend: React app served by Nginx
  |
- +--> backend-service  --> Flask API pods
-                              |
-                              v
-                         postgres-service
-                              |
-                              v
-                    PostgreSQL StatefulSet + PVC
+ +--> Backend: Flask REST API
+          |
+          +--> PostgreSQL
+          |
+          +--> LocalStack or AWS S3
 ```
 
-The Kubernetes manifests include:
+### Local Development Flow
 
-- Frontend and backend Deployments
-- ClusterIP Services
-- PostgreSQL StatefulSet
-- Ingress routing for `/`, `/api`, and `/health`
-- Resource requests and limits
-- Liveness and readiness probes
-- Security contexts
-- NetworkPolicies
-- Environment overlays for `dev`, `staging`, and `production`
+```text
+Docker Compose
+ |
+ +--> frontend  -> React/Nginx
+ +--> backend   -> Flask API
+ +--> db        -> PostgreSQL 15
+ +--> localstack -> S3-compatible local AWS service
+```
 
-### AWS Terraform Architecture
+### Kubernetes Flow
+
+```text
+Ingress Controller
+ |
+ +--> frontend-service -> frontend pods
+ |
+ +--> backend-service  -> backend pods
+                           |
+                           v
+                      postgres-service
+                           |
+                           v
+                 PostgreSQL StatefulSet + PVC
+```
+
+The Kubernetes configuration includes Deployments, Services, a PostgreSQL StatefulSet, Ingress routing, resource requests and limits, probes, security contexts, NetworkPolicies, and overlays for `dev`, `staging`, and `production`.
+
+### AWS Terraform Flow
 
 ```text
 Internet
-   |
-   v
+ |
+ v
 Application Load Balancer
-   |
-   +--> ECS Fargate frontend service
-   |
-   +--> ECS Fargate backend service
-             |
-             +--> RDS PostgreSQL
-             |
-             +--> S3 bucket encrypted with KMS
+ |
+ +--> ECS Fargate frontend service
+ |
+ +--> ECS Fargate backend service
+          |
+          +--> RDS PostgreSQL
+          +--> S3 bucket encrypted with KMS
 
 VPC
 +-- Public subnets: ALB, NAT Gateway, optional EC2 admin host
 `-- Private subnets: ECS tasks and RDS
 ```
 
-Terraform provisions AWS networking and application infrastructure for ECS Fargate, an Application Load Balancer, private RDS PostgreSQL, S3, KMS, CloudWatch Logs, IAM roles/policies, NAT networking, and an optional EC2 admin host.
-
 ## Tech Stack
 
-- **Frontend:** React 18, Material UI, Axios, Nginx
-- **Backend:** Python 3.12, Flask, Flask-SQLAlchemy, Flask-Migrate, Flask-CORS, Flask Swagger UI, boto3
-- **Database:** PostgreSQL 15
-- **Local cloud emulation:** LocalStack S3
-- **Containers:** Docker, Docker Compose
-- **Kubernetes:** Kubernetes manifests, Kustomize overlays, Ingress, NetworkPolicy, StatefulSet
-- **Packaging:** Helm
-- **GitOps:** Argo CD application manifest
-- **Infrastructure as Code:** Terraform for AWS
-- **Configuration management:** Ansible
-- **CI/CD:** GitLab CI/CD, Kaniko, Terraform validation, Helm lint, SonarQube scan when configured
-- **Testing:** Pytest, React Testing Library/Jest
-- **Security-related files:** Kubernetes security contexts, NetworkPolicies, `.trivyignore`
+- Frontend: React 18, Material UI, Axios, Nginx
+- Backend: Python 3.12, Flask, Flask-SQLAlchemy, Flask-Migrate, Flask-CORS, Flask Swagger UI, boto3
+- Database: PostgreSQL 15
+- Local cloud emulation: LocalStack S3
+- Containers: Docker and Docker Compose
+- Kubernetes: Kustomize overlays, Ingress, NetworkPolicy, StatefulSet
+- Packaging: Helm
+- GitOps: Argo CD
+- Infrastructure as Code: Terraform for AWS ECS, RDS, ALB, S3, VPC, IAM, KMS, and CloudWatch
+- Automation: Ansible
+- CI/CD: GitLab CI/CD, Kaniko, Terraform validation, Helm lint, optional SonarQube scan
+- Testing: Pytest, React Testing Library, Jest
 
 ## Repository Structure
 
@@ -123,13 +103,11 @@ Terraform provisions AWS networking and application infrastructure for ECS Farga
 |   `-- logging/                # Placeholder logging chart
 +-- terraform/
 |   `-- aws/                    # AWS ECS/RDS/ALB/S3/VPC infrastructure
-+-- ansible/                    # Docker and Docker Compose deployment automation
-+-- localstack/init/            # LocalStack initialization script
++-- ansible/                    # Docker Compose deployment automation
++-- localstack/init/            # LocalStack initialization scripts
 +-- docs/aws-runbook.md         # AWS deployment and operations runbook
 +-- docker-compose.yml          # Local multi-container stack
 +-- .gitlab-ci.yml              # GitLab CI/CD pipeline
-+-- ARCHITECTURE_REVIEW.md      # Existing architecture review notes
-+-- ARCHITECTURE_SUMMARY.md     # Existing architecture summary notes
 `-- README.md
 ```
 
@@ -140,13 +118,13 @@ Terraform provisions AWS networking and application infrastructure for ECS Farga
 | `/` | React frontend |
 | `/api/tasks` | Task API list/create endpoint |
 | `/api/tasks/<id>` | Task API update/delete endpoint |
-| `/health` | Backend health check with database connectivity test |
+| `/health` | Backend health check with database connectivity |
 | `/api/docs` | Swagger UI for the backend API |
 | `/aws/s3/buckets` | Lists S3 buckets using AWS or LocalStack configuration |
 
 ## Prerequisites
 
-Install the tools required for the workflow you plan to use:
+Install the tools needed for the workflow you plan to use:
 
 - Docker and Docker Compose
 - Python 3.12
@@ -154,14 +132,31 @@ Install the tools required for the workflow you plan to use:
 - kubectl
 - Kustomize
 - Helm
+- Minikube, for local Kubernetes
 - Terraform `>= 1.6`
 - Ansible
 - AWS CLI, for AWS deployments
 - GitLab runner access, for GitLab CI/CD execution
 
+Useful version checks:
+
+```bash
+docker --version
+docker compose version
+python3 --version
+node --version
+npm --version
+kubectl version --client
+helm version
+kustomize version
+terraform version
+ansible --version
+aws --version
+```
+
 ## Local Development
 
-Start the local stack:
+Start the full local stack:
 
 ```bash
 docker compose up --build
@@ -169,7 +164,7 @@ docker compose up --build
 
 Local services:
 
-- Frontend: `http://localhost:8080` after the frontend container port mapping is aligned; see **Known TODOs**
+- Frontend: intended at `http://localhost:8080`; see the frontend port TODO below before relying on Docker Compose for the UI
 - Backend API: `http://localhost:5000/api/tasks`
 - Backend health: `http://localhost:5000/health`
 - Swagger UI: `http://localhost:5000/api/docs`
@@ -177,20 +172,13 @@ Local services:
 - PostgreSQL host port: `localhost:5433`
 - LocalStack host port: `localhost:4567`
 
-The Compose stack creates:
-
-- `db` using `postgres:15-alpine`
-- `backend` from `backend/Dockerfile`
-- `frontend` from `frontend/Dockerfile`
-- `localstack` with S3 enabled
-
-Stop and remove containers:
+Stop containers:
 
 ```bash
 docker compose down
 ```
 
-Remove local volumes as well:
+Stop containers and remove local volumes:
 
 ```bash
 docker compose down -v
@@ -247,19 +235,36 @@ npm run build
 
 ## Docker Images
 
-Build the backend image:
+Build local images:
 
 ```bash
 docker build -t microservices-backend:local ./backend
-```
-
-Build the frontend image:
-
-```bash
 docker build -t microservices-frontend:local ./frontend
 ```
 
-## Kubernetes Deployment
+## Kubernetes
+
+### Start Minikube
+
+```bash
+minikube start --cpus 4 --memory 8192
+minikube addons enable ingress
+minikube addons enable metrics-server
+kubectl cluster-info
+kubectl get nodes
+```
+
+If you use the default local Ingress host, add this entry to your hosts file:
+
+```text
+192.168.49.2 microservices.local
+```
+
+Confirm the Minikube IP first:
+
+```bash
+minikube ip
+```
 
 ### Deploy with Kustomize
 
@@ -282,6 +287,17 @@ Check resources:
 kubectl get pods -n microservices-dev
 kubectl get svc -n microservices-dev
 kubectl get ingress -n microservices-dev
+```
+
+Useful checks:
+
+```bash
+curl http://microservices.local/health
+curl http://microservices.local/api/tasks
+kubectl logs -n microservices-dev deployment/backend
+kubectl logs -n microservices-dev deployment/frontend
+kubectl rollout restart deployment/backend -n microservices-dev
+kubectl port-forward -n microservices-dev svc/backend-service 5000:5000
 ```
 
 ### Deploy with Helm
@@ -309,20 +325,12 @@ Environment-specific values files:
 - `helm/microservices-app/values-staging.yaml`
 - `helm/microservices-app/values-prod.yaml`
 
-TODO: Replace default database credentials in Helm values with a secure secret management approach before production use.
-
 ## Argo CD
 
-The repository includes an Argo CD `Application` manifest at:
+The Argo CD `Application` manifest is located at:
 
 ```text
 k8s/argocd/application.yaml
-```
-
-It points to the Helm chart path:
-
-```text
-helm/microservices-app
 ```
 
 Before applying it, review and update:
@@ -338,6 +346,12 @@ Apply after updating the repository URL:
 kubectl apply -f k8s/argocd/application.yaml
 ```
 
+If the ApplicationSet controller is used and crashes because the CRD is missing, install the ApplicationSet CRD:
+
+```bash
+kubectl apply -f https://raw.githubusercontent.com/argoproj-labs/applicationset/v0.4.1/manifests/install.yaml
+```
+
 ## AWS Infrastructure with Terraform
 
 Terraform code is located in:
@@ -348,13 +362,9 @@ terraform/aws
 
 Provisioned AWS resources include:
 
-- VPC
-- Public and private subnets
-- Internet Gateway
-- NAT Gateway
+- VPC, public subnets, private subnets, Internet Gateway, and NAT Gateway
 - Application Load Balancer
-- ECS cluster
-- ECS Fargate services for frontend and backend
+- ECS cluster and ECS Fargate services for frontend and backend
 - ECS task definitions
 - IAM roles and policies
 - CloudWatch log groups
@@ -424,8 +434,6 @@ Current inventory:
 [webservers]
 localhost ansible_connection=local
 ```
-
-TODO: Update `ansible/roles/app/vars/main.yml` so `project_path` matches the target host checkout path before using Ansible on another machine.
 
 ## CI/CD Pipeline
 
@@ -501,8 +509,9 @@ Production hardening TODOs:
 - Store secrets in a managed secret store instead of plain values files.
 - Define production DNS names and TLS certificates.
 - Review ALB access CIDRs before production exposure.
-- Add real monitoring and logging chart templates under `helm/monitoring` and `helm/logging`.
 - Add image vulnerability scanning jobs if required by your delivery process.
+- Add automated PostgreSQL backups and test restores.
+- Add database replication or use a managed HA database option for production.
 
 ## Monitoring and Logging
 
@@ -511,67 +520,49 @@ The repository contains placeholder Helm charts:
 - `helm/monitoring`
 - `helm/logging`
 
-TODO: Implement the selected monitoring and logging stacks. The repository does not currently include complete Prometheus, Grafana, Elasticsearch, Logstash, Kibana, Fluent Bit, or Filebeat manifests.
+Monitoring and centralized logging are not fully implemented yet. Before production, add a real metrics and logging stack such as:
+
+- Prometheus and Grafana for metrics and dashboards
+- Loki or ELK/OpenSearch for centralized logs
+- Alertmanager or an equivalent alerting path
+- Optional distributed tracing such as Jaeger or OpenTelemetry
+
+Example Prometheus/Grafana install:
+
+```bash
+helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
+helm repo update
+helm install prometheus prometheus-community/kube-prometheus-stack -n monitoring --create-namespace
+```
+
+Example Loki install:
+
+```bash
+helm repo add grafana https://grafana.github.io/helm-charts
+helm repo update
+helm install loki grafana/loki-stack -n logging --create-namespace
+```
+
+## Validation Notes
+
+The previous architecture review found the application design sound for development use:
+
+- Frontend, backend, and database are separated cleanly.
+- Kubernetes services and Ingress routing are configured for `/`, `/api`, and `/health`.
+- Helm chart rendering and linting were valid during the review.
+- CI/CD covered linting, tests, image builds, Helm validation, deployment, and notifications.
+
+Known non-blocking issues from that review:
+
+- Argo CD ApplicationSet requires the ApplicationSet CRD if that controller is enabled.
+- `datetime.datetime.utcnow()` in `backend/app.py` should be updated before newer Python migrations.
+- Older Ingress annotations should be migrated to `spec.ingressClassName`.
+- Monitoring, centralized logging, database backup, TLS, and load testing remain production TODOs.
 
 ## Known TODOs
 
-- TODO: Confirm the intended public domain names for dev, staging, and production.
-- TODO: Confirm the target container registry for non-GitLab deployments.
-- TODO: Align frontend container port mappings before relying on every deployment path. The current Nginx config listens on `8080`; Helm targets `8080`, while Docker Compose and Kustomize base reference container port `80`.
-- TODO: Decide whether Kustomize or Helm is the primary Kubernetes deployment method and keep the secondary path in sync.
-- TODO: Add complete observability manifests if monitoring/logging are part of the required platform scope.
-
-## Troubleshooting
-
-Check local containers:
-
-```bash
-docker compose ps
-docker compose logs backend
-docker compose logs frontend
-docker compose logs db
-```
-
-Check backend health:
-
-```bash
-curl http://localhost:5000/health
-```
-
-Check tasks API:
-
-```bash
-curl http://localhost:5000/api/tasks
-```
-
-Check Kubernetes pods:
-
-```bash
-kubectl get pods -n microservices-dev
-kubectl describe pod <pod-name> -n microservices-dev
-kubectl logs <pod-name> -n microservices-dev
-```
-
-Check Helm release:
-
-```bash
-helm list --all-namespaces
-helm status microservices-app -n default
-```
-
-Check Terraform-managed AWS resources:
-
-```bash
-cd terraform/aws
-terraform output
-aws ecs list-clusters
-aws rds describe-db-instances
-aws logs tail /ecs/backend --follow
-aws logs tail /ecs/frontend --follow
-```
-
-## Additional Documentation
-
-- [AWS deployment runbook](docs/aws-runbook.md)
-- [Architecture review](ARCHITECTURE_REVIEW.md)
-- [Architecture summary](ARCHITECTURE_SUMMARY.md)
+- Confirm the intended public domain names for dev, staging, and production.
+- Confirm the target container registry for non-GitLab deployments.
+- Align frontend container port mappings before relying on every deployment path. The current Nginx config listens on `8080`, while Docker Compose maps host port `8080` to container port `80`.
+- Update `ansible/roles/app/vars/main.yml` or the active playbook variables so the project path matches the target host checkout path before using Ansible on another machine.
+- Replace any local/example secrets with environment-specific secret management before production.
