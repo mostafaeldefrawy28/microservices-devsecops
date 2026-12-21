@@ -164,7 +164,7 @@ docker compose up --build
 
 Local services:
 
-- Frontend: intended at `http://localhost:8080`; see the frontend port TODO below before relying on Docker Compose for the UI
+- Frontend: `http://localhost:8080` (Nginx listens on 8080 in the container, mapped by Docker Compose)
 - Backend API: `http://localhost:5000/api/tasks`
 - Backend health: `http://localhost:5000/health`
 - Swagger UI: `http://localhost:5000/api/docs`
@@ -563,6 +563,5 @@ Known non-blocking issues from that review:
 
 - Confirm the intended public domain names for dev, staging, and production.
 - Confirm the target container registry for non-GitLab deployments.
-- Align frontend container port mappings before relying on every deployment path. The current Nginx config listens on `8080`, while Docker Compose maps host port `8080` to container port `80`.
 - Update `ansible/roles/app/vars/main.yml` or the active playbook variables so the project path matches the target host checkout path before using Ansible on another machine.
 - Replace any local/example secrets with environment-specific secret management before production.

@@ -25,8 +25,6 @@ coverage/
 frontend/build/
 frontend/coverage/
 
-# Docker
-.dockerignore
 
 # Terraform
 **/.terraform/
@@ -49,3 +47,12 @@ override.tf.json
 
 # Ansible
 ansible/*.retry
+
+tfplan
+tfplan.txt
+.sonar/
+htmlcov/
+.coverage
+*.log
+.kube/
+*.kubeconfig

@@ -6,7 +6,7 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: https://gitlab.com/defo14/microservices-devsecops.git
+    repoURL: https://github.com/mostafaeldefrawy28/microservices-devsecops.git
     targetRevision: HEAD
     path: helm/microservices-app
     helm:
