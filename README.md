@@ -1,5 +1,7 @@
 # MicroservicesApp
 
+[![CI](https://github.com/mostafaeldefrawy28/microservices-devsecops/actions/workflows/ci.yml/badge.svg)](https://github.com/mostafaeldefrawy28/microservices-devsecops/actions/workflows/ci.yml)
+
 MicroservicesApp is a containerized task management application used to demonstrate a full DevOps workflow around a React frontend, Flask backend, and PostgreSQL database.
 
 The repository includes local development with Docker Compose, Kubernetes manifests with Kustomize overlays, a Helm chart, an Argo CD application manifest, Ansible automation, AWS infrastructure with Terraform, and a GitLab CI/CD pipeline.
