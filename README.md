@@ -215,7 +215,7 @@ python3 -m pytest
 
 ```bash
 cd frontend
-npm ci
+npm install --legacy-peer-deps
 npm start
 ```
 
@@ -438,6 +438,8 @@ localhost ansible_connection=local
 ```
 
 ## CI/CD Pipeline
+
+GitHub Actions CI (.github/workflows/ci.yml) validates backend tests, frontend build, Terraform, Helm and Docker builds on every push and pull request; GitLab CI remains the push/deploy pipeline.
 
 The GitLab CI/CD pipeline is defined in:
 
