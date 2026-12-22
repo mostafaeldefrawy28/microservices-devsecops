@@ -215,7 +215,7 @@ python3 -m pytest
 
 ```bash
 cd frontend
-npm install --legacy-peer-deps
+npm ci --legacy-peer-deps
 npm start
 ```
 

@@ -17,7 +17,7 @@ MicroservicesApp: a task-management demo with a React (create-react-app) fronten
 
 - Local stack: `docker compose up -d` (localstack, postgres, backend, frontend)
 - Backend tests: `cd backend && python3 -m pytest`; lint: `flake8 backend --exclude=venv,__pycache__,*.pyc`
-- Frontend: `cd frontend && npm install --legacy-peer-deps`, then `CI=true npm test -- --watchAll=false` and `npm run build`
+- Frontend: `cd frontend && npm ci --legacy-peer-deps`, then `CI=true npm test -- --watchAll=false` and `npm run build`
 - Note: ajv ^8.12.0 is a direct frontend dependency on purpose (react-scripts 5 hoisting bug); do not remove it.
 - Terraform: `cd terraform/aws && terraform fmt -check -recursive && terraform init -backend=false && terraform validate`
 - Helm: `helm lint helm/microservices-app`; render before claiming a change works: `helm template microservices-app helm/microservices-app -f helm/microservices-app/values-dev.yaml`
@@ -29,7 +29,7 @@ MicroservicesApp: a task-management demo with a React (create-react-app) fronten
 | --- | --- |
 | `lint-backend` | `flake8 backend --exclude=venv,__pycache__,*.pyc` |
 | `test-backend` | `cd backend && python3 -m pytest` against a real PostgreSQL, the way the job uses a `postgres:15-alpine` service |
-| `test-frontend` | `cd frontend && npm install --legacy-peer-deps && CI=true npm test -- --watchAll=false` |
+| `test-frontend` | `cd frontend && npm ci --legacy-peer-deps && CI=true npm test -- --watchAll=false` |
 | `terraform-validate` | the four Terraform commands above, run inside `terraform/aws` |
 | `terraform-plan`, `terraform-apply` | manual and credentialed; do not run them locally without the user's explicit go-ahead |
 | `sonarqube-scan` | needs `SONAR_TOKEN` and `SONAR_HOST_URL`; skipped when either is missing |
