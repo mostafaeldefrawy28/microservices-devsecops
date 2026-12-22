@@ -47,7 +47,12 @@ database:
       memory: "512Mi"
   credentials:
     username: postgres
-    password: password123
+    # Placeholder for local use only. Override before deploying.
+    password: change_me
+  existingSecret:
+    # Optional Secret in the release namespace containing the database password.
+    name: ""
+    key: password
   service:
     name: postgres
     port: 5432

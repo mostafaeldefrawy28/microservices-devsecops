@@ -32,17 +32,26 @@ spec:
         - containerPort: {{ .Values.database.service.port }}
         env:
         - name: POSTGRES_DB
-          value: appdb
+          value: {{ .Values.database.databaseName | quote }}
         - name: POSTGRES_USER
+          {{- if .Values.database.existingSecret.name }}
+          value: {{ .Values.database.credentials.username | quote }}
+          {{- else }}
           valueFrom:
             secretKeyRef:
               name: db-secret
               key: username
+          {{- end }}
         - name: POSTGRES_PASSWORD
           valueFrom:
             secretKeyRef:
+              {{- if .Values.database.existingSecret.name }}
+              name: {{ .Values.database.existingSecret.name | quote }}
+              key: {{ required "database.existingSecret.key is required when database.existingSecret.name is set" .Values.database.existingSecret.key | quote }}
+              {{- else }}
               name: db-secret
               key: password
+              {{- end }}
         securityContext:
           allowPrivilegeEscalation: false
           readOnlyRootFilesystem: false
