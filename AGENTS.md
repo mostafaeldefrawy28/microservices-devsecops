@@ -9,7 +9,7 @@ MicroservicesApp: a task-management demo with a React (create-react-app) fronten
 - Pushing and deploying are part of this pipeline by design: `push-backend` and `push-frontend` tag both `$CI_COMMIT_REF_SLUG` and `:latest`, and `deploy-helm-dev` runs on every `main` pipeline with `allow_failure: false`. Treat that as the production boundary. Do not add another job that pushes or deploys without an explicit rule, and do not widen an existing one.
 - `terraform-apply` stays manual and stays behind `needs: [terraform-plan]`. It currently runs only on `main` when `TF_VAR_db_password` exists, with `when: manual`. Never make it automatic.
 - Every credential in the repo is a local placeholder: `postgres`/`password` in `docker-compose.yml` and the CI test jobs, `change_me` in the example tfvars. Never replace one with a real value, and never commit `.env` or a `.tfvars` that has values.
-- Secrets come from CI variables only: `KUBE_CONFIG`, `TF_VAR_db_password`, `SONAR_TOKEN`, `SONAR_HOST_URL`, `LOCALSTACK_AUTH_TOKEN`. Reference them; do not inline them.
+- Secrets come from CI variables only: `KUBE_CONFIG`, `TF_VAR_db_password`, `SONAR_TOKEN`, `SONAR_HOST_URL`, `LOCALSTACK_AUTH_TOKEN`, `TELEGRAM_BOT_TOKEN`. Reference them; do not inline them.
 - Do not add `kubectl delete` of shared resources to a deploy job. `deploy-helm-dev` already deletes the `microservices-app-ingress` before upgrading; deleting a namespace, PVC or database there is a finding, not a cleanup.
 - `k8s/base` holds the real resources and the overlays patch them. `k8s/argocd/application.yaml` decides what Argo CD syncs, so changing that path changes production.
 
