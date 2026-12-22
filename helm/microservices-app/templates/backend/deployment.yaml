@@ -31,11 +31,27 @@ spec:
         ports:
         - containerPort: {{ .Values.backend.service.port }}
         env:
+        {{- if .Values.database.existingSecret.name }}
+        - name: DATABASE_USER
+          value: {{ .Values.database.credentials.username | quote }}
+        - name: DATABASE_HOST
+          value: {{ .Values.database.service.name | quote }}
+        - name: DATABASE_PORT
+          value: {{ .Values.database.service.port | quote }}
+        - name: DATABASE_NAME
+          value: {{ .Values.database.databaseName | quote }}
+        - name: DATABASE_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: {{ .Values.database.existingSecret.name | quote }}
+              key: {{ required "database.existingSecret.key is required when database.existingSecret.name is set" .Values.database.existingSecret.key | quote }}
+        {{- else }}
         - name: DATABASE_URL
           valueFrom:
             secretKeyRef:
               name: db-secret
               key: database-url
+        {{- end }}
         securityContext:
           allowPrivilegeEscalation: false
           readOnlyRootFilesystem: true

@@ -7,6 +7,7 @@ from flask_swagger_ui import get_swaggerui_blueprint
 import os
 from dotenv import load_dotenv
 from sqlalchemy import text
+from sqlalchemy.engine import URL
 import datetime
 
 # AWS/LocalStack config
@@ -45,13 +46,26 @@ swaggerui_blueprint = get_swaggerui_blueprint(
 app.register_blueprint(swaggerui_blueprint, url_prefix=SWAGGER_URL)
 
 # Database configuration
-database_url = os.getenv(
-    'DATABASE_URL',
-    'postgresql://postgres:postgres@localhost:5432/microservices_db'
-)
-# SQLAlchemy 2.1 defaults to psycopg 3; this app uses psycopg2.
-if database_url.startswith('postgresql://'):
-    database_url = database_url.replace('postgresql://', 'postgresql+psycopg2://', 1)
+if 'DATABASE_URL' not in os.environ and 'DATABASE_PASSWORD' in os.environ:
+    # Raw password components can include URL-reserved characters.
+    database_url = URL.create(
+        'postgresql+psycopg2',
+        username=os.environ['DATABASE_USER'],
+        password=os.environ['DATABASE_PASSWORD'],
+        host=os.environ['DATABASE_HOST'],
+        port=int(os.environ['DATABASE_PORT']),
+        database=os.environ['DATABASE_NAME']
+    )
+else:
+    database_url = os.getenv(
+        'DATABASE_URL',
+        'postgresql://postgres:postgres@localhost:5432/microservices_db'
+    )
+    # SQLAlchemy 2.1 defaults to psycopg 3; this app uses psycopg2.
+    if database_url.startswith('postgresql://'):
+        database_url = database_url.replace(
+            'postgresql://', 'postgresql+psycopg2://', 1
+        )
 app.config['SQLALCHEMY_DATABASE_URI'] = database_url
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 

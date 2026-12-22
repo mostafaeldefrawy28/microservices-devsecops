@@ -327,6 +327,35 @@ Environment-specific values files:
 - `helm/microservices-app/values-staging.yaml`
 - `helm/microservices-app/values-prod.yaml`
 
+The chart creates a `db-secret` Secret for local development by default.
+`database.credentials.password` defaults to `change_me` and should be overridden
+for local use. For deployed environments, provision a separate Kubernetes
+Secret containing the database password in the release namespace, then specify
+its name and key:
+
+```yaml
+database:
+  existingSecret:
+    name: microservices-db-credentials
+    key: password
+```
+
+Add this configuration to a deployment-specific values file and pass it to
+`helm upgrade` after the environment values file. The Secret must exist before
+installation. Both PostgreSQL and the backend read its password using
+`secretKeyRef`. The backend constructs its connection URL from the database
+username, service, port, database name and the password. It accepts
+URL-reserved characters in the password without a separately stored connection
+URL. Helm does not render or manage a database Secret in this mode.
+
+For an existing installation, use the password already assigned to the database
+role when switching to the separately provisioned Secret. PostgreSQL does not
+reset that password merely because `POSTGRES_PASSWORD` changes after its data
+volume has been initialized. Coordinate password rotation and pod restarts if
+needed. The existing GitLab `deploy-helm-dev` job still uses the default and dev
+values files. Configure Secret selection in the deployment before merging this
+change if the release points to an initialized database using the old password.
+
 ## Argo CD
 
 The Argo CD `Application` manifest is located at:
