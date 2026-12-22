@@ -70,7 +70,7 @@ jobs:
           terraform fmt -check -recursive || true
           terraform init -backend=false
           terraform validate
-      - uses: azure/setup-helm@v4
+      - uses: azure/setup-helm@v5
       - name: Helm lint and template
         run: |
           helm lint helm/microservices-app
