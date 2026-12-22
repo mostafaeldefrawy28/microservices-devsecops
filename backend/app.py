@@ -45,10 +45,14 @@ swaggerui_blueprint = get_swaggerui_blueprint(
 app.register_blueprint(swaggerui_blueprint, url_prefix=SWAGGER_URL)
 
 # Database configuration
-app.config['SQLALCHEMY_DATABASE_URI'] = os.getenv(
+database_url = os.getenv(
     'DATABASE_URL',
     'postgresql://postgres:postgres@localhost:5432/microservices_db'
 )
+# SQLAlchemy 2.1 defaults to psycopg 3; this app uses psycopg2.
+if database_url.startswith('postgresql://'):
+    database_url = database_url.replace('postgresql://', 'postgresql+psycopg2://', 1)
+app.config['SQLALCHEMY_DATABASE_URI'] = database_url
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
 db = SQLAlchemy(app)
