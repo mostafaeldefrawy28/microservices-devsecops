@@ -613,14 +613,15 @@ Known non-blocking issues from that review:
 ## Design decisions & trade-offs
 
 - React, Flask and PostgreSQL run as separate application components so each has a clear responsibility and independent image. This adds service discovery, API compatibility and database lifecycle work.
-- The frontend uses NGINX and the Kubernetes routing exposes the UI and API under one origin. That simplifies browser access, while proxy rules and API paths must stay consistent across local and cluster deployments.
+- React 18 uses Vite and Vitest after migrating from CRA; the local migration audit recorded 17 vulnerabilities before and zero afterward. The smaller toolchain requires compatible Node.js versions, and the public API URL is baked into the bundle at build time, so a different URL requires rebuilding.
+- The frontend uses NGINX and Kubernetes routing exposes the UI and API under one origin. That simplifies browser access, while proxy rules and API paths must stay consistent across local and cluster deployments.
 - Kustomize overlays and an alternative Helm deployment provide different ways to reuse Kubernetes configuration. Supporting both requires keeping environment values, selectors and operational instructions aligned.
 - GitHub Actions validates changes, while the GitLab pipeline handles image publication and Helm deployment on main with a manual Terraform apply. This preserves a review point for infrastructure changes but requires separate runner and registry configuration.
 - PostgreSQL-backed tests and local Compose keep development close to the application database. Running and maintaining the database costs more setup time, and production backup, restore and availability still require validation.
 
 ## What I would do next
 
-- Replace the legacy Create React App tooling and keep test, container and security-audit checks reproducible.
+- Extend the Vitest suite to exercise task creation, updates, deletion and API error states, and recheck dependency audits during updates.
 - Test a complete release to an isolated Kubernetes environment with real health, TLS and secret-delivery checks.
 - Exercise PostgreSQL backup and restore, then measure request performance and monitoring behavior under load.
 
