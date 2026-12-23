@@ -204,6 +204,8 @@ Default backend configuration:
 - `AWS_ACCESS_KEY_ID`: defaults to `test`
 - `AWS_SECRET_ACCESS_KEY`: defaults to `test`
 
+For a backend running on the host against the PostgreSQL container, use port `5433` and the local Compose database credentials in `DATABASE_URL`. Inside the Compose network, the database address is `db:5432`. Export AWS endpoint and region settings before starting the backend so the S3 client uses the intended endpoint.
+
 Run backend tests:
 
 ```bash
@@ -353,8 +355,8 @@ role when switching to the separately provisioned Secret. PostgreSQL does not
 reset that password merely because `POSTGRES_PASSWORD` changes after its data
 volume has been initialized. Coordinate password rotation and pod restarts if
 needed. The existing GitLab `deploy-helm-dev` job still uses the default and dev
-values files. Configure Secret selection in the deployment before merging this
-change if the release points to an initialized database using the old password.
+values files. Configure Secret selection before upgrading an initialized
+database release that still uses the old password.
 
 ## Argo CD
 
@@ -545,6 +547,20 @@ Production hardening TODOs:
 - Add image vulnerability scanning jobs if required by your delivery process.
 - Add automated PostgreSQL backups and test restores.
 - Add database replication or use a managed HA database option for production.
+
+## Troubleshooting
+
+| Symptom | Checks |
+| --- | --- |
+| Backend cannot connect to PostgreSQL | Check `docker compose ps` and `docker compose logs backend db`. Use `db:5432` inside Compose or `localhost:5433` from the host. Confirm the database name and credentials. |
+| `/health` returns an error | Check backend logs and PostgreSQL availability; the health endpoint runs a database query. |
+| LocalStack S3 requests fail | Check `docker compose logs localstack`, the container's health, and `AWS_ENDPOINT_URL` (`http://localstack:4566` inside Compose). Use the LocalStack authentication token if required by your installation. |
+| Frontend cannot reach the API | Check `REACT_APP_API_URL` for local React development, or inspect the Nginx and Kubernetes service/Ingress routing for the container build. |
+| Pod reports `ImagePullBackOff` | Check pod events and confirm that the configured image/tag is available to the cluster. Load the local image for Minikube or configure the registry and pull credentials. |
+| Backend cannot read database credentials in Kubernetes | For Kustomize, confirm `db-secret` exists in the selected namespace. For Helm, verify the generated Secret or `database.existingSecret` name and key in the release namespace. Preserve the current PostgreSQL role password when reusing an initialized volume, as explained in the Helm deployment section. |
+| Ingress host does not resolve | Check `kubectl get ingress` in the intended namespace and map `microservices.local` to the correct reachable ingress address when testing locally. |
+| Helm reports an Ingress ownership conflict | Inspect existing resource ownership and release metadata before performing any cluster change. |
+| Terraform requires variables | Review `terraform/aws/terraform.tfvars.example` and supply the required image URIs, database password and certificate ARN. Keep actual values outside Git. |
 
 ## Monitoring and Logging
 
