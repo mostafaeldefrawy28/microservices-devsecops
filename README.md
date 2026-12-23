@@ -217,17 +217,19 @@ python3 -m pytest
 
 ```bash
 cd frontend
-npm ci --legacy-peer-deps
+npm ci
 npm start
 ```
 
-The frontend uses `REACT_APP_API_URL` when provided. If it is not set, requests default to `/api`.
+The React 18 frontend uses Vite and requires Node.js 20.19+ or 22.12+. `npm start` serves the development app on port 3000 by default.
+
+Set `VITE_API_URL` (formerly `REACT_APP_API_URL`) before starting or building the frontend. The default is `/api`, served through the Nginx proxy in the container. For a local standalone development server, use `VITE_API_URL=http://localhost:5000/api npm start` with the backend running. Vite embeds the configured URL in the browser bundle at build time. For a custom container build, use `docker build --build-arg VITE_API_URL=https://api.example.com/api -t microservices-frontend:local frontend`. Treat `VITE_` values as public browser configuration.
 
 Run frontend tests:
 
 ```bash
 cd frontend
-CI=true npm test -- --watchAll=false
+npm test
 ```
 
 Build the production frontend:
@@ -555,7 +557,7 @@ Production hardening TODOs:
 | Backend cannot connect to PostgreSQL | Check `docker compose ps` and `docker compose logs backend db`. Use `db:5432` inside Compose or `localhost:5433` from the host. Confirm the database name and credentials. |
 | `/health` returns an error | Check backend logs and PostgreSQL availability; the health endpoint runs a database query. |
 | LocalStack S3 requests fail | Check `docker compose logs localstack`, the container's health, and `AWS_ENDPOINT_URL` (`http://localstack:4566` inside Compose). Use the LocalStack authentication token if required by your installation. |
-| Frontend cannot reach the API | Check `REACT_APP_API_URL` for local React development, or inspect the Nginx and Kubernetes service/Ingress routing for the container build. |
+| Frontend cannot reach the API | Check `VITE_API_URL` for local React development, or inspect the Nginx and Kubernetes service/Ingress routing for the container build. |
 | Pod reports `ImagePullBackOff` | Check pod events and confirm that the configured image/tag is available to the cluster. Load the local image for Minikube or configure the registry and pull credentials. |
 | Backend cannot read database credentials in Kubernetes | For Kustomize, confirm `db-secret` exists in the selected namespace. For Helm, verify the generated Secret or `database.existingSecret` name and key in the release namespace. Preserve the current PostgreSQL role password when reusing an initialized volume, as explained in the Helm deployment section. |
 | Ingress host does not resolve | Check `kubectl get ingress` in the intended namespace and map `microservices.local` to the correct reachable ingress address when testing locally. |

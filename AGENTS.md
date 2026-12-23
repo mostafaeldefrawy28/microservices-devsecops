@@ -2,7 +2,7 @@
 
 ## What this repository is
 
-MicroservicesApp: a task-management demo with a React (create-react-app) frontend, a Flask + SQLAlchemy backend and PostgreSQL, wrapped in a full delivery path: Docker Compose locally, Kustomize (`k8s/base` plus `dev`, `staging`, `production` overlays), Helm charts (`helm/microservices-app`, `helm/logging`, `helm/monitoring`), an Argo CD application (`k8s/argocd/application.yaml`), Terraform for AWS ECS/RDS/ALB/S3/KMS (`terraform/aws`), an Ansible deploy role, and LocalStack for offline AWS. CI is GitLab CI and it is not validation-only: it builds images, pushes them and deploys with Helm.
+MicroservicesApp: a task-management demo with a React 18 (Vite) frontend, a Flask + SQLAlchemy backend and PostgreSQL, wrapped in a full delivery path: Docker Compose locally, Kustomize (`k8s/base` plus `dev`, `staging`, `production` overlays), Helm charts (`helm/microservices-app`, `helm/logging`, `helm/monitoring`), an Argo CD application (`k8s/argocd/application.yaml`), Terraform for AWS ECS/RDS/ALB/S3/KMS (`terraform/aws`), an Ansible deploy role, and LocalStack for offline AWS. CI is GitLab CI and it is not validation-only: it builds images, pushes them and deploys with Helm.
 
 ## Hard rules
 
@@ -17,8 +17,8 @@ MicroservicesApp: a task-management demo with a React (create-react-app) fronten
 
 - Local stack: `docker compose up -d` (localstack, postgres, backend, frontend)
 - Backend tests: `cd backend && python3 -m pytest`; lint: `flake8 backend --exclude=venv,__pycache__,*.pyc`
-- Frontend: `cd frontend && npm ci --legacy-peer-deps`, then `CI=true npm test -- --watchAll=false` and `npm run build`
-- Note: ajv ^8.12.0 is a direct frontend dependency on purpose (react-scripts 5 hoisting bug); do not remove it.
+- Frontend: `cd frontend && npm ci`, then `npm test` and `npm run build`
+- The CRA-specific direct `ajv` dependency and overrides were removed with CRA. Keep the Vite toolchain and lockfile aligned.
 - Terraform: `cd terraform/aws && terraform fmt -check -recursive && terraform init -backend=false && terraform validate`
 - Helm: `helm lint helm/microservices-app`; render before claiming a change works: `helm template microservices-app helm/microservices-app -f helm/microservices-app/values-dev.yaml`
 - Kustomize: `kubectl kustomize k8s/overlays/dev` (and `staging`, `production`)
@@ -29,7 +29,7 @@ MicroservicesApp: a task-management demo with a React (create-react-app) fronten
 | --- | --- |
 | `lint-backend` | `flake8 backend --exclude=venv,__pycache__,*.pyc` |
 | `test-backend` | `cd backend && python3 -m pytest` against a real PostgreSQL, the way the job uses a `postgres:15-alpine` service |
-| `test-frontend` | `cd frontend && npm ci --legacy-peer-deps && CI=true npm test -- --watchAll=false` |
+| `test-frontend` | `cd frontend && npm ci && npm test` |
 | `terraform-validate` | the four Terraform commands above, run inside `terraform/aws` |
 | `terraform-plan`, `terraform-apply` | manual and credentialed; do not run them locally without the user's explicit go-ahead |
 | `sonarqube-scan` | needs `SONAR_TOKEN` and `SONAR_HOST_URL`; skipped when either is missing |
