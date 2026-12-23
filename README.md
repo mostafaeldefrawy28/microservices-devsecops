@@ -610,6 +610,20 @@ Known non-blocking issues from that review:
 - Older Ingress annotations should be migrated to `spec.ingressClassName`.
 - Monitoring, centralized logging, database backup, TLS, and load testing remain production TODOs.
 
+## Design decisions & trade-offs
+
+- React, Flask and PostgreSQL run as separate application components so each has a clear responsibility and independent image. This adds service discovery, API compatibility and database lifecycle work.
+- The frontend uses NGINX and the Kubernetes routing exposes the UI and API under one origin. That simplifies browser access, while proxy rules and API paths must stay consistent across local and cluster deployments.
+- Kustomize overlays and an alternative Helm deployment provide different ways to reuse Kubernetes configuration. Supporting both requires keeping environment values, selectors and operational instructions aligned.
+- GitHub Actions validates changes, while the GitLab pipeline handles image publication and Helm deployment on main with a manual Terraform apply. This preserves a review point for infrastructure changes but requires separate runner and registry configuration.
+- PostgreSQL-backed tests and local Compose keep development close to the application database. Running and maintaining the database costs more setup time, and production backup, restore and availability still require validation.
+
+## What I would do next
+
+- Replace the legacy Create React App tooling and keep test, container and security-audit checks reproducible.
+- Test a complete release to an isolated Kubernetes environment with real health, TLS and secret-delivery checks.
+- Exercise PostgreSQL backup and restore, then measure request performance and monitoring behavior under load.
+
 ## Known TODOs
 
 - Confirm the intended public domain names for dev, staging, and production.
