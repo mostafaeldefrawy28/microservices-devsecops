@@ -2,7 +2,7 @@
 
 ## What this repository is
 
-MicroservicesApp: a task-management demo with a React 18 (Vite) frontend, a Flask + SQLAlchemy backend and PostgreSQL, wrapped in a full delivery path: Docker Compose locally, Kustomize (`k8s/base` plus `dev`, `staging`, `production` overlays), Helm charts (`helm/microservices-app`, `helm/logging`, `helm/monitoring`), an Argo CD application (`k8s/argocd/application.yaml`), Terraform for AWS ECS/RDS/ALB/S3/KMS (`terraform/aws`), an Ansible deploy role, and LocalStack for offline AWS. CI is GitLab CI and it is not validation-only: it builds images, pushes them and deploys with Helm.
+MicroservicesApp: a task-management demo with a React 19 (Vite) frontend, a Flask + SQLAlchemy backend and PostgreSQL, wrapped in a full delivery path: Docker Compose locally, Kustomize (`k8s/base` plus `dev`, `staging`, `production` overlays), Helm charts (`helm/microservices-app`, `helm/logging`, `helm/monitoring`), an Argo CD application (`k8s/argocd/application.yaml`), Terraform for AWS ECS/RDS/ALB/S3/KMS (`terraform/aws`), an Ansible deploy role, and LocalStack for offline AWS. CI is GitLab CI and it is not validation-only: it builds images, pushes them and deploys with Helm.
 
 ## Hard rules
 
