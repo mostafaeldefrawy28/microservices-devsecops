@@ -52,7 +52,7 @@ test-backend:
 # ---------------- TEST FRONTEND ----------------
 test-frontend:
   stage: test
-  image: node:20-alpine
+  image: node:22-alpine
   cache:
     key:
       files:
