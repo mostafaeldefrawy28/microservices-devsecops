@@ -18,7 +18,7 @@ MicroservicesApp: a task-management demo with a React 19 (Vite) frontend, a Flas
 - Local stack: `docker compose up -d` (localstack, postgres, backend, frontend)
 - Backend tests: `cd backend && python3 -m pytest`; lint: `flake8 backend --exclude=venv,__pycache__,*.pyc`
 - Frontend: `cd frontend && npm ci`, then `npm test` and `npm run build`
-- The CRA-specific direct `ajv` dependency and overrides were removed with CRA. Keep the Vite toolchain and lockfile aligned.
+- Keep `ajv` as a direct frontend dependency at `^8.12.0` and keep the Vite toolchain and lockfile aligned.
 - Terraform: `cd terraform/aws && terraform fmt -check -recursive && terraform init -backend=false && terraform validate`
 - Helm: `helm lint helm/microservices-app`; render before claiming a change works: `helm template microservices-app helm/microservices-app -f helm/microservices-app/values-dev.yaml`
 - Kustomize: `kubectl kustomize k8s/overlays/dev` (and `staging`, `production`)
