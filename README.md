@@ -76,7 +76,7 @@ VPC
 
 ## Tech Stack
 
-- Frontend: React 18, Material UI, Axios, Nginx
+- Frontend: React 19, Material UI, Axios, Nginx
 - Backend: Python 3.12, Flask, Flask-SQLAlchemy, Flask-Migrate, Flask-CORS, Flask Swagger UI, boto3
 - Database: PostgreSQL 15
 - Local cloud emulation: LocalStack S3
@@ -221,7 +221,7 @@ npm ci
 npm start
 ```
 
-The React 18 frontend uses Vite and requires Node.js 20.19+ or 22.12+. `npm start` serves the development app on port 3000 by default.
+The React 19 frontend uses Vite and requires Node.js 20.19+ or 22.12+. The original CRA-to-Vite migration and its audit ran on React 18. `npm start` serves the development app on port 3000 by default.
 
 Set `VITE_API_URL` (formerly `REACT_APP_API_URL`) before starting or building the frontend. The default is `/api`, served through the Nginx proxy in the container. For a local standalone development server, use `VITE_API_URL=http://localhost:5000/api npm start` with the backend running. Vite embeds the configured URL in the browser bundle at build time. For a custom container build, use `docker build --build-arg VITE_API_URL=https://api.example.com/api -t microservices-frontend:local frontend`. Treat `VITE_` values as public browser configuration.
 
