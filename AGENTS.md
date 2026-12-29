@@ -2,48 +2,50 @@
 
 ## What this repository is
 
-MicroservicesApp: a task-management demo with a React 19 (Vite) frontend, a Flask + SQLAlchemy backend and PostgreSQL, wrapped in a full delivery path: Docker Compose locally, Kustomize (`k8s/base` plus `dev`, `staging`, `production` overlays), Helm charts (`helm/microservices-app`, `helm/logging`, `helm/monitoring`), an Argo CD application (`k8s/argocd/application.yaml`), Terraform for AWS ECS/RDS/ALB/S3/KMS (`terraform/aws`), an Ansible deploy role, and LocalStack for offline AWS. CI is GitLab CI and it is not validation-only: it builds images, pushes them and deploys with Helm.
+MicroservicesApp: a task-management demo with a React 19 (Vite) frontend, a Flask + SQLAlchemy backend and PostgreSQL, wrapped in a full delivery path: Docker Compose locally, Kustomize (`k8s/base` plus `dev`, `staging`, `production` overlays), Helm charts (`helm/microservices-app`, `helm/logging`, `helm/monitoring`), an Argo CD application (`k8s/argocd/application.yaml`), Terraform for AWS ECS/RDS/ALB/S3/KMS (`terraform/aws`), an Ansible deploy role, and LocalStack for offline AWS.
 
 ## Hard rules
 
-- Pushing and deploying are part of this pipeline by design: `push-backend` and `push-frontend` tag both `$CI_COMMIT_REF_SLUG` and `:latest`, and `deploy-helm-dev` runs on every `main` pipeline with `allow_failure: false`. Treat that as the production boundary. Do not add another job that pushes or deploys without an explicit rule, and do not widen an existing one.
-- `terraform-apply` stays manual and stays behind `needs: [terraform-plan]`. It currently runs only on `main` when `TF_VAR_db_password` exists, with `when: manual`. Never make it automatic.
-- Every credential in the repo is a local placeholder: `postgres`/`password` in `docker-compose.yml` and the CI test jobs, `change_me` in the example tfvars. Never replace one with a real value, and never commit `.env` or a `.tfvars` that has values.
-- Secrets come from CI variables only: `KUBE_CONFIG`, `TF_VAR_db_password`, `SONAR_TOKEN`, `SONAR_HOST_URL`, `LOCALSTACK_AUTH_TOKEN`, `TELEGRAM_BOT_TOKEN`. Reference them; do not inline them.
+- In GitLab, keep `push-backend` and `push-frontend` restricted to `main` with the existing `$CI_COMMIT_REF_SLUG` and `:latest` tags. Keep `deploy-helm-dev` on `main` with `allow_failure: false` and its dependencies on both pushes and `helm-lint`. Do not widen these rules or add a push or deploy job without an explicit rule.
+- Keep `terraform-plan` and `terraform-apply` manual and restricted to `main` with `TF_VAR_db_password` set. Keep `terraform-apply` behind `needs: [terraform-plan]`.
+- Keep placeholders in `docker-compose.yml`, CI test jobs and `terraform/aws/terraform.tfvars.example`. Never commit real credentials, `.env` or a `.tfvars` that has values.
+- Reference GitLab CI variables for `KUBE_CONFIG`, `TF_VAR_db_password`, `SONAR_TOKEN`, `SONAR_HOST_URL` and `TELEGRAM_BOT_TOKEN`. Provide `LOCALSTACK_AUTH_TOKEN` through the local Compose environment. Do not inline secrets.
 - Do not add `kubectl delete` of shared resources to a deploy job. `deploy-helm-dev` already deletes the `microservices-app-ingress` before upgrading; deleting a namespace, PVC or database there is a finding, not a cleanup.
-- `k8s/base` holds the real resources and the overlays patch them. `k8s/argocd/application.yaml` decides what Argo CD syncs, so changing that path changes production.
+- `k8s/base` holds the resources patched by the overlays. Review changes to `k8s/argocd/application.yaml` as deployment changes. It points to `helm/microservices-app` at GitHub `HEAD`.
 
 ## Commands
 
-- Local stack: `docker compose up -d` (localstack, postgres, backend, frontend)
-- Backend tests: `cd backend && python3 -m pytest`; lint: `flake8 backend --exclude=venv,__pycache__,*.pyc`
-- Frontend: `cd frontend && npm ci`, then `npm test` and `npm run build`
-- Keep `ajv` as a direct frontend dependency at `^8.12.0` and keep the Vite toolchain and lockfile aligned.
+- Local stack: `docker compose up -d` (localstack, db, backend, frontend)
+- Backend tests: `cd backend && python3 -m pytest` against PostgreSQL; lint from the repository root: `flake8 backend --exclude=venv,__pycache__,*.pyc`
+- Frontend: use the CI Node major within the `engines.node` range in `frontend/package.json`. Run `cd frontend && npm ci`, then `npm test` (Vitest) and `npm run build`.
+- Keep `ajv` as a direct frontend dependency. Preserve its declared range in `frontend/package.json` and keep the Vite toolchain and lockfile aligned.
 - Terraform: `cd terraform/aws && terraform fmt -check -recursive && terraform init -backend=false && terraform validate`
 - Helm: `helm lint helm/microservices-app`; render before claiming a change works: `helm template microservices-app helm/microservices-app -f helm/microservices-app/values-dev.yaml`
 - Kustomize: `kubectl kustomize k8s/overlays/dev` (and `staging`, `production`)
 
-## CI: what runs, and the local command for each
+## CI and local checks
+
+GitHub Actions (`.github/workflows/ci.yml`) validates pull requests and pushes to `main`. The `backend` job runs `flake8 backend --max-line-length=120` and `pytest backend/tests -q` with PostgreSQL. The `frontend` job tests and builds on the Node version set by `actions/setup-node`. The `validate` job checks Terraform, lints and renders Helm, and builds both Docker images. Run the local Terraform format check separately because this workflow tolerates formatting failures.
+
+GitLab CI (`.gitlab-ci.yml`) handles image publication and the development Helm deployment in addition to validation.
 
 | Job | Reproduce locally |
 | --- | --- |
 | `lint-backend` | `flake8 backend --exclude=venv,__pycache__,*.pyc` |
 | `test-backend` | `cd backend && python3 -m pytest` against a real PostgreSQL, the way the job uses a `postgres:15-alpine` service |
-| `test-frontend` | `cd frontend && npm ci && npm test` |
-| `terraform-validate` | the four Terraform commands above, run inside `terraform/aws` |
+| `test-frontend` | `cd frontend && npm ci && npm test && npm run build` |
+| `terraform-validate` | the Terraform commands above, run inside `terraform/aws` |
 | `terraform-plan`, `terraform-apply` | manual and credentialed; do not run them locally without the user's explicit go-ahead |
 | `sonarqube-scan` | needs `SONAR_TOKEN` and `SONAR_HOST_URL`; skipped when either is missing |
 | `build-backend`, `build-frontend`, `push-*`, `helm-lint`, `deploy-helm-dev` | see the job bodies in `.gitlab-ci.yml`; the deploy needs a real cluster and `KUBE_CONFIG` |
 
 ## Code Review Rules
 
-- A job that pushes an image must not introduce a new floating tag beyond the existing `:latest` convention, and must not run on merge request pipelines.
-- `deploy-helm-dev` keeps `allow_failure: false` and its `main`-only rule. Changing either changes who can ship.
+- Never publish images on merge request pipelines or introduce new floating image tags.
 - New Terraform resources need a variable; secrets stay variables without a default, and non-secret values may default.
 - Helm value changes must keep `values-dev.yaml`, `values-staging.yaml` and `values-prod.yaml` in step with the template keys. Render all three.
 - Backend tests keep using PostgreSQL. Swapping to SQLite hides the Postgres-specific SQL that breaks in the container.
-- `localstack/localstack:latest` in `docker-compose.yml` is the one floating tag already present. Do not add more.
 
-## Before opening a merge request
+## Before opening a pull or merge request
 
-Run `$pre-merge-devops-review`.
+Run `$pre-merge-devops-review` for changes within its scope. Use the Vite commands above for frontend checks.
