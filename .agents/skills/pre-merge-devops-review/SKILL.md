@@ -17,7 +17,7 @@ Run the relevant ones and keep the real output. If a tool is missing, say it did
 
 - `flake8 backend --exclude=venv,__pycache__,*.pyc`
 - `cd backend && python3 -m pytest` (needs PostgreSQL; the CI job uses a service container)
-- `cd frontend && npm ci --legacy-peer-deps && CI=true npm test -- --watchAll=false`
+- Use the CI Node major within `frontend/package.json`'s `engines.node` range. Run `cd frontend && npm ci && npm test && npm run build` for Vitest and Vite.
 - `cd terraform/aws && terraform fmt -check -recursive && terraform init -backend=false && terraform validate`
 - `helm lint helm/microservices-app` and `helm template` for each values file
 - `kubectl kustomize k8s/overlays/dev` (also `staging`, `production`)
@@ -41,7 +41,7 @@ Run the relevant ones and keep the real output. If a tool is missing, say it did
 
 - Every job that should block still does: `allow_failure: false`, no `when: never` added to a required job.
 - `sonarqube-scan` still guards on both `SONAR_TOKEN` and `SONAR_HOST_URL`.
-- The backend test job still uses the `postgres:15-alpine` service and a real `DATABASE_URL`.
+- The GitLab backend test job still uses the PostgreSQL service defined in `.gitlab-ci.yml` and a real `DATABASE_URL`.
 - Cache keys still reference `frontend/package-lock.json`; a cache that no longer keys on the lockfile goes stale silently.
 - No credential literal added to `.gitlab-ci.yml`; secrets stay CI variables.
 
