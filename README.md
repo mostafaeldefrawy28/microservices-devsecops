@@ -418,9 +418,11 @@ Update `terraform.tfvars` with real values, especially:
 
 - `backend_image`
 - `frontend_image`
-- `db_password`
+- `db_password_secret_arn` for the existing Secrets Manager secret containing the raw password
 - `acm_certificate_arn`
 - `container_registry_credentials_secret_arn`, if ECS pulls from a private registry
+
+Set `TF_VAR_db_password` in the environment to the same password for RDS. ECS injects the secret into the backend at startup. Protect Terraform state and saved plans because they contain the RDS password.
 
 Run Terraform:
 
@@ -502,7 +504,7 @@ Main jobs:
 - `push-frontend`: pushes frontend commit and latest tags on `main`
 - `helm-lint`: validates and renders the Helm chart
 - `deploy-helm-dev`: deploys the Helm chart to the configured Kubernetes cluster on `main`
-- `terraform-plan`: manual Terraform plan on `main` when `TF_VAR_db_password` is set
+- `terraform-plan`: manual Terraform plan on `main` when both database variables are set
 - `terraform-apply`: manual Terraform apply after plan
 - `send-notification`: sends Slack and/or Telegram notifications when variables are configured
 
@@ -512,6 +514,7 @@ Recommended GitLab CI/CD variables:
 | --- | --- | --- |
 | `KUBE_CONFIG` | Required for Helm deploy | Kubernetes config file used by `deploy-helm-dev` |
 | `TF_VAR_db_password` | Required for Terraform plan/apply | RDS PostgreSQL password |
+| `TF_VAR_db_password_secret_arn` | Required for Terraform plan/apply | Full ARN of the matching database password secret |
 | `AWS_ACCESS_KEY_ID` | Required for AWS Terraform jobs | AWS authentication |
 | `AWS_SECRET_ACCESS_KEY` | Required for AWS Terraform jobs | AWS authentication |
 | `AWS_DEFAULT_REGION` | Required for AWS Terraform jobs | AWS region |
@@ -630,4 +633,4 @@ Known non-blocking issues from that review:
 - Confirm the intended public domain names for dev, staging, and production.
 - Confirm the target container registry for non-GitLab deployments.
 - Update `ansible/roles/app/vars/main.yml` or the active playbook variables so the project path matches the target host checkout path before using Ansible on another machine.
-- Replace any local/example secrets with environment-specific secret management before production.
+- Verify ECS can retrieve the database secret and connect to RDS in the target environment.

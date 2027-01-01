@@ -123,7 +123,6 @@ terraform-plan:
     - terraform plan
         -var="backend_image=${BACKEND_IMAGE_LATEST}"
         -var="frontend_image=${FRONTEND_IMAGE_LATEST}"
-        -var="db_password=${TF_VAR_db_password}"
         -out=tfplan
     - terraform show -no-color tfplan > tfplan.txt
   artifacts:
@@ -132,7 +131,7 @@ terraform-plan:
       - "$TF_ROOT/tfplan.txt"
     expire_in: 1 week
   rules:
-    - if: '$CI_COMMIT_BRANCH == "main" && $TF_VAR_db_password'
+    - if: '$CI_COMMIT_BRANCH == "main" && $TF_VAR_db_password && $TF_VAR_db_password_secret_arn'
       when: manual
     - when: never
 
@@ -150,7 +149,7 @@ terraform-apply:
     - terraform apply -auto-approve tfplan
     - terraform output
   rules:
-    - if: '$CI_COMMIT_BRANCH == "main" && $TF_VAR_db_password'
+    - if: '$CI_COMMIT_BRANCH == "main" && $TF_VAR_db_password && $TF_VAR_db_password_secret_arn'
       when: manual
     - when: never
 

@@ -72,6 +72,29 @@ resource "aws_iam_role_policy_attachment" "ecs_task_execution" {
   policy_arn = "arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy"
 }
 
+resource "aws_iam_role" "backend_execution" {
+  name               = "${local.name_prefix}-backend-execution-role"
+  assume_role_policy = data.aws_iam_policy_document.ecs_task_assume_role.json
+}
+
+resource "aws_iam_role_policy_attachment" "backend_execution" {
+  role       = aws_iam_role.backend_execution.name
+  policy_arn = aws_iam_role_policy_attachment.ecs_task_execution.policy_arn
+}
+
+resource "aws_iam_role_policy" "backend_database_secret" {
+  name = "${local.name_prefix}-database-secret"
+  role = aws_iam_role.backend_execution.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect   = "Allow"
+      Action   = "secretsmanager:GetSecretValue"
+      Resource = var.db_password_secret_arn
+    }]
+  })
+}
+
 data "aws_iam_policy_document" "registry_credentials" {
   count = var.container_registry_credentials_secret_arn == null ? 0 : 1
 
@@ -92,6 +115,13 @@ resource "aws_iam_role_policy_attachment" "registry_credentials" {
   count = var.container_registry_credentials_secret_arn == null ? 0 : 1
 
   role       = aws_iam_role.ecs_task_execution.name
+  policy_arn = aws_iam_policy.registry_credentials[0].arn
+}
+
+resource "aws_iam_role_policy_attachment" "backend_registry_credentials" {
+  count = var.container_registry_credentials_secret_arn == null ? 0 : 1
+
+  role       = aws_iam_role.backend_execution.name
   policy_arn = aws_iam_policy.registry_credentials[0].arn
 }
 
@@ -134,7 +164,7 @@ resource "aws_ecs_task_definition" "backend" {
   requires_compatibilities = ["FARGATE"]
   cpu                      = var.backend_cpu
   memory                   = var.backend_memory
-  execution_role_arn       = aws_iam_role.ecs_task_execution.arn
+  execution_role_arn       = aws_iam_role.backend_execution.arn
   task_role_arn            = aws_iam_role.backend_task.arn
 
   container_definitions = jsonencode([
@@ -148,11 +178,17 @@ resource "aws_ecs_task_definition" "backend" {
           protocol      = "tcp"
         }
       ]
-      environment = [
+      secrets = [
         {
-          name  = "DATABASE_URL"
-          value = "postgresql://${var.db_username}:${var.db_password}@${aws_db_instance.postgres.address}:5432/${var.db_name}"
-        },
+          name      = "DATABASE_PASSWORD"
+          valueFrom = var.db_password_secret_arn
+        }
+      ]
+      environment = [
+        { name = "DATABASE_USER", value = var.db_username },
+        { name = "DATABASE_HOST", value = aws_db_instance.postgres.address },
+        { name = "DATABASE_PORT", value = tostring(aws_db_instance.postgres.port) },
+        { name = "DATABASE_NAME", value = var.db_name },
         {
           name  = "AWS_REGION"
           value = var.aws_region
@@ -236,7 +272,12 @@ resource "aws_ecs_service" "backend" {
     container_port   = 5000
   }
 
-  depends_on = [aws_lb_listener.http, aws_db_instance.postgres]
+  depends_on = [
+    aws_lb_listener_rule.backend_api,
+    aws_iam_role_policy_attachment.backend_execution,
+    aws_iam_role_policy_attachment.backend_registry_credentials,
+    aws_iam_role_policy.backend_database_secret,
+  ]
 }
 
 resource "aws_ecs_service" "frontend" {

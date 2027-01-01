@@ -7,7 +7,7 @@ This project can run on AWS with ECS Fargate, an Application Load Balancer, RDS 
 - AWS CLI configured with credentials for the target account.
 - Terraform `>= 1.6`.
 - Backend and frontend images pushed to a registry that ECS can pull from.
-- A strong database password stored outside git.
+- A strong database password stored outside git and a matching Secrets Manager secret in the same account and region.
 - If you use a private GitLab registry, create an AWS Secrets Manager secret for ECS repository credentials.
 
 ## Local Terraform Workflow
@@ -17,7 +17,11 @@ cd terraform/aws
 cp terraform.tfvars.example terraform.tfvars
 ```
 
-Edit `terraform.tfvars` with real image URIs and a strong `db_password`.
+Set the image URIs, ACM certificate ARN and `db_password_secret_arn` in `terraform.tfvars`. Use the full ARN of a dedicated secret containing the raw password as a string, with the default Secrets Manager key. Supply the same password to RDS through `TF_VAR_db_password`. Remove any older `db_password` entry from your local file because it takes precedence over the environment variable.
+
+ECS injects `DATABASE_PASSWORD` from the secret into the backend at task startup. The backend builds its SQLAlchemy URL from the separate connection fields. The backend execution role reads the database secret. The frontend execution role and backend application role do not receive that permission. A customer-managed key requires separate, scoped decrypt permission.
+
+Coordinate a password change with RDS and the secret, then replace the backend tasks to pick up the new value. Protect Terraform state and plan artifacts because RDS still uses the sensitive password input. For existing deployments, review the role and task definition changes and rotate credentials that appeared in older task revisions.
 
 For private non-ECR images, create a secret like this and put its ARN in `container_registry_credentials_secret_arn`:
 
@@ -64,10 +68,10 @@ aws logs tail /ecs/frontend --follow
 Application checks:
 
 ```bash
-curl http://<alb-dns-name>/
-curl http://<alb-dns-name>/health
-curl http://<alb-dns-name>/api/tasks
-curl http://<alb-dns-name>/aws/s3/buckets
+curl https://<certificate-domain>/
+curl https://<certificate-domain>/health
+curl https://<certificate-domain>/api/tasks
+curl https://<certificate-domain>/aws/s3/buckets
 ```
 
 ## GitLab CI/CD Variables
@@ -78,13 +82,14 @@ Add these in `Settings > CI/CD > Variables`:
 - `AWS_SECRET_ACCESS_KEY`
 - `AWS_DEFAULT_REGION`
 - `TF_VAR_db_password`
+- `TF_VAR_db_password_secret_arn`
 - `SONAR_HOST_URL` and `SONAR_TOKEN` for SonarQube, optional
 
 The Terraform plan and apply jobs are manual on `main`. Review the plan artifact before applying.
 
 ## Notes
 
-- The public ALB listens on HTTP port `80`. Add HTTPS with ACM and a `443` listener before using this for production traffic.
+- Point the certificate domain at the ALB. The HTTP listener redirects requests to HTTPS on port `443`.
 - RDS runs privately and is reachable only from ECS tasks.
 - ECS tasks run in private subnets and use a NAT gateway for image pulls and outbound AWS API calls.
 - `terraform.tfvars` and Terraform state files are ignored by git because they can contain secrets.

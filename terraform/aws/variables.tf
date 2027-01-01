@@ -93,9 +93,19 @@ variable "db_username" {
 }
 
 variable "db_password" {
-  description = "PostgreSQL admin password."
+  description = "PostgreSQL admin password for RDS. Must match the existing database secret."
   type        = string
   sensitive   = true
+}
+
+variable "db_password_secret_arn" {
+  description = "Full ARN of an existing Secrets Manager secret containing the raw PostgreSQL password."
+  type        = string
+
+  validation {
+    condition     = can(regex("^arn:aws(-[a-z0-9-]+)?:secretsmanager:[a-z0-9-]+:[0-9]{12}:secret:[a-zA-Z0-9/_+=.@-]+-[a-zA-Z0-9]{6}$", var.db_password_secret_arn))
+    error_message = "Provide a complete Secrets Manager secret ARN without wildcards or a JSON key suffix."
+  }
 }
 
 variable "db_instance_class" {
